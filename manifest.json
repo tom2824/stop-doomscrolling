@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Stop Doomscrolling",
+  "version": "1.0",
+  "description": "Automatically closes doomscrolling tabs after a time limit",
+  "permissions": ["tabs", "storage", "alarms", "windows"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
