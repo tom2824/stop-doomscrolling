@@ -4,112 +4,101 @@
 
 const STRINGS = {
   fr: {
-    subtitle:         'Ferme ou redirige les onglets après la limite',
-    focusSub:         'Bloque immédiatement tous les sites',
-    focusSubActive:   'Actif — tous les sites sont bloqués',
-    sitesTitle:       'Sites',
-    addSite:          '+ Site',
-    timersTitle:      'Timers',
-    addTimer:         '+ Timer',
-    sfTitleAdd:       'Nouveau site',
-    sfTitleEdit:      'Modifier le site',
-    sfPatternHint:    "Bloqué si l'URL contient ce texte",
-    sfRedirectHint:   'Vide = fermer l\'onglet',
-    sfPatternPh:      'ex: youtube.com/shorts',
-    sfRedirectPh:     'https://... (optionnel)',
-    useCurrentTab:    'Onglet actuel',
-    tfTitleAdd:       'Nouveau timer',
-    tfTitleEdit:      'Modifier le timer',
-    tfNamePh:         'ex: Short-form video',
-    tfLimitLabel:     'Limite',
-    tfResetLabel:     'Fenêtre de reset',
-    save:             'Enregistrer',
-    cancel:           'Annuler',
-    dropHintOuter:    'Glisse des sites ici pour les désassigner',
-    dropHintInner:    'Glisse un site ici',
-    noSites:          'Aucun site — clique + Site pour en ajouter',
-    noTimers:         'Aucun timer configuré',
-    resetsIn:         'Réinit. dans',
-    reset:            'reset',
-    redirectClose:    '✕ ferme',
-    darkOn:           '☀',
-    darkOff:          '☽',
-    alertPattern:     'Entre un pattern de site.',
-    alertLimit:       'Entre une limite en minutes.',
-    alertReset:       'Entre une fenêtre de reset en minutes.',
-    alertName:        'Entre un nom pour le timer.',
+    subtitle:        'Ferme ou redirige les onglets après la limite',
+    focusSub:        'Bloque immédiatement tous les sites',
+    focusSubActive:  'Actif — tous les sites sont bloqués',
+    timersTitle:     'Timers',
+    addTimer:        '+ Timer',
+    tfTitleAdd:      'Nouveau timer',
+    tfTitleEdit:     'Modifier le timer',
+    tfNamePh:        'ex: Short-form video',
+    tfLimitLabel:    'Limite',
+    tfResetLabel:    'Fenêtre de reset',
+    sfTitleAdd:      'Nouveau site',
+    sfTitleEdit:     'Modifier le site',
+    sfPatternPh:     'ex: youtube.com/shorts',
+    sfRedirectPh:    'https://... (vide = fermer l\'onglet)',
+    sfRedirectHint:  'Vide = fermer l\'onglet',
+    useCurrentTab:   'Onglet actuel',
+    addSiteToTimer:  '+ Site',
+    dropHint:        'Glisse un site ici',
+    noTimers:        'Aucun timer — clique + Timer pour commencer',
+    resetsIn:        'Réinit. dans',
+    reset:           'reset',
+    redirectClose:   '✕ ferme',
+    save:            'Enregistrer',
+    cancel:          'Annuler',
+    darkOn:          '☀',
+    darkOff:         '☽',
+    alertPattern:    'Entre un pattern de site.',
+    alertLimit:      'Entre une limite en minutes.',
+    alertReset:      'Entre une fenêtre de reset en minutes.',
+    alertName:       'Entre un nom pour le timer.',
   },
   en: {
-    subtitle:         'Closes or redirects tabs after the limit',
-    focusSub:         'Immediately blocks all sites',
-    focusSubActive:   'Active — all sites are blocked',
-    sitesTitle:       'Sites',
-    addSite:          '+ Site',
-    timersTitle:      'Timers',
-    addTimer:         '+ Timer',
-    sfTitleAdd:       'New site',
-    sfTitleEdit:      'Edit site',
-    sfPatternHint:    'Blocked if the URL contains this text',
-    sfRedirectHint:   'Empty = close the tab',
-    sfPatternPh:      'e.g. youtube.com/shorts',
-    sfRedirectPh:     'https://... (optional)',
-    useCurrentTab:    'Current tab',
-    tfTitleAdd:       'New timer',
-    tfTitleEdit:      'Edit timer',
-    tfNamePh:         'e.g. Short-form video',
-    tfLimitLabel:     'Limit',
-    tfResetLabel:     'Reset window',
-    save:             'Save',
-    cancel:           'Cancel',
-    dropHintOuter:    'Drop sites here to unassign them',
-    dropHintInner:    'Drop a site here',
-    noSites:          'No sites — click + Site to add one',
-    noTimers:         'No timers configured',
-    resetsIn:         'Resets in',
-    reset:            'reset',
-    redirectClose:    '✕ close',
-    darkOn:           '☀',
-    darkOff:          '☽',
-    alertPattern:     'Enter a site pattern.',
-    alertLimit:       'Enter a limit in minutes.',
-    alertReset:       'Enter a reset window in minutes.',
-    alertName:        'Enter a timer name.',
+    subtitle:        'Closes or redirects tabs after the limit',
+    focusSub:        'Immediately blocks all sites',
+    focusSubActive:  'Active — all sites are blocked',
+    timersTitle:     'Timers',
+    addTimer:        '+ Timer',
+    tfTitleAdd:      'New timer',
+    tfTitleEdit:     'Edit timer',
+    tfNamePh:        'e.g. Short-form video',
+    tfLimitLabel:    'Limit',
+    tfResetLabel:    'Reset window',
+    sfTitleAdd:      'New site',
+    sfTitleEdit:     'Edit site',
+    sfPatternPh:     'e.g. youtube.com/shorts',
+    sfRedirectPh:    'https://... (empty = close tab)',
+    sfRedirectHint:  'Empty = close the tab',
+    useCurrentTab:   'Current tab',
+    addSiteToTimer:  '+ Site',
+    dropHint:        'Drop a site here',
+    noTimers:        'No timers — click + Timer to get started',
+    resetsIn:        'Resets in',
+    reset:           'reset',
+    redirectClose:   '✕ close',
+    save:            'Save',
+    cancel:          'Cancel',
+    darkOn:          '☀',
+    darkOff:         '☽',
+    alertPattern:    'Enter a site pattern.',
+    alertLimit:      'Enter a limit in minutes.',
+    alertReset:      'Enter a reset window in minutes.',
+    alertName:       'Enter a timer name.',
   },
 };
 
-let currentLang   = 'fr';
-let isDark        = false;
-let editingSiteId = null;   // site ID being edited, or null (add mode)
-let editingTimerId = null;  // timer ID being edited, or null (add mode)
+let currentLang = 'fr';
+let isDark      = false;
+let editingTimerId    = null;  // timer being edited (null = add mode)
+let activeSiteFormTimerId = null; // which timer's site form is open
+let editingSiteId     = null;  // site being edited (null = add mode)
 
 function t(key) { return STRINGS[currentLang][key]; }
 
-// ── Storage helpers ──────────────────────────────────────────────────────────
+// ── Storage ──────────────────────────────────────────────────────────────────
 
-async function getSites()  { const { sites }  = await chrome.storage.local.get({ sites: [] });  return sites; }
-async function getTimers() { const { timers } = await chrome.storage.local.get({ timers: [] }); return timers; }
-async function getTimerStates() { const { timerStates } = await chrome.storage.local.get({ timerStates: {} }); return timerStates; }
-async function saveSites(s)  { await chrome.storage.local.set({ sites: s }); }
-async function saveTimers(t) { await chrome.storage.local.set({ timers: t }); }
+async function getSites()      { const { sites }      = await chrome.storage.local.get({ sites: [] });      return sites; }
+async function getTimers()     { const { timers }     = await chrome.storage.local.get({ timers: [] });     return timers; }
+async function getTimerStates(){ const { timerStates } = await chrome.storage.local.get({ timerStates: {} }); return timerStates; }
+async function saveSites(s)    { await chrome.storage.local.set({ sites: s }); }
+async function saveTimers(t)   { await chrome.storage.local.set({ timers: t }); }
 
 // ── Utils ─────────────────────────────────────────────────────────────────────
 
 function esc(str) {
   return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
-
-function formatTime(seconds) {
-  if (seconds <= 0) return '0:00';
-  const m = Math.floor(seconds / 60), s = seconds % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
+function formatTime(s) {
+  if (s <= 0) return '0:00';
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
-
-function formatDuration(minutes) {
-  if (minutes < 60) return `${minutes}min`;
-  const h = Math.floor(minutes / 60), m = minutes % 60;
+function formatDuration(min) {
+  if (min < 60) return `${min}min`;
+  const h = Math.floor(min / 60), m = min % 60;
   return m > 0 ? `${h}h ${m}min` : `${h}h`;
 }
-
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
@@ -124,66 +113,38 @@ function applyTheme(dark) {
 
 function applyLang(lang) {
   currentLang = lang;
-  document.getElementById('lang-btn').textContent        = lang === 'fr' ? 'EN' : 'FR';
-  document.getElementById('dark-btn').textContent        = isDark ? t('darkOn') : t('darkOff');
-  document.getElementById('subtitle').textContent        = t('subtitle');
-  document.getElementById('sites-title').textContent     = t('sitesTitle');
-  document.getElementById('add-site-btn').textContent    = t('addSite');
-  document.getElementById('timers-title').textContent    = t('timersTitle');
-  document.getElementById('add-timer-btn').textContent   = t('addTimer');
-  document.getElementById('sf-pattern-hint').textContent = t('sfPatternHint');
-  document.getElementById('sf-redirect-hint').textContent = t('sfRedirectHint');
-  document.getElementById('sf-pattern').placeholder      = t('sfPatternPh');
-  document.getElementById('sf-redirect').placeholder     = t('sfRedirectPh');
-  document.getElementById('use-current-tab').textContent = t('useCurrentTab');
-  document.getElementById('tf-name').placeholder         = t('tfNamePh');
-  document.getElementById('tf-limit-label').textContent  = t('tfLimitLabel');
-  document.getElementById('tf-reset-label').textContent  = t('tfResetLabel');
-  document.getElementById('tf-cancel').textContent       = t('cancel');
-  document.getElementById('sf-cancel').textContent       = t('cancel');
+  document.getElementById('lang-btn').textContent       = lang === 'fr' ? 'EN' : 'FR';
+  document.getElementById('dark-btn').textContent       = isDark ? t('darkOn') : t('darkOff');
+  document.getElementById('subtitle').textContent       = t('subtitle');
+  document.getElementById('timers-title').textContent   = t('timersTitle');
+  document.getElementById('add-timer-btn').textContent  = t('addTimer');
+  document.getElementById('tf-limit-label').textContent = t('tfLimitLabel');
+  document.getElementById('tf-reset-label').textContent = t('tfResetLabel');
+  document.getElementById('tf-name').placeholder        = t('tfNamePh');
+  document.getElementById('tf-cancel').textContent      = t('cancel');
 
   const focusActive = document.getElementById('focus-toggle').checked;
   document.getElementById('focus-sub').textContent = focusActive ? t('focusSubActive') : t('focusSub');
 
-  refreshFormTitles();
+  refreshTimerFormTitle();
   render();
 }
 
-function refreshFormTitles() {
-  document.getElementById('sf-title').textContent    = editingSiteId  ? t('sfTitleEdit') : t('sfTitleAdd');
-  document.getElementById('sf-submit').textContent   = editingSiteId  ? t('save') : t('addSite');
-  document.getElementById('tf-title').textContent    = editingTimerId ? t('tfTitleEdit') : t('tfTitleAdd');
-  document.getElementById('tf-submit').textContent   = editingTimerId ? t('save') : t('addTimer');
+function refreshTimerFormTitle() {
+  document.getElementById('tf-title').textContent  = editingTimerId ? t('tfTitleEdit') : t('tfTitleAdd');
+  document.getElementById('tf-submit').textContent = editingTimerId ? t('save') : t('addTimer');
 }
 
 // ── Render ────────────────────────────────────────────────────────────────────
 
 async function render() {
+  // Preserve the site form input values so they survive a re-render (e.g. from DnD)
+  const savedPattern  = document.querySelector('.site-form-inline #sf-pattern')?.value  ?? '';
+  const savedRedirect = document.querySelector('.site-form-inline #sf-redirect')?.value ?? '';
+
   const [sites, timers, timerStates] = await Promise.all([getSites(), getTimers(), getTimerStates()]);
-  const assignedIds = new Set(timers.flatMap(timer => timer.siteIds));
-  const unassigned  = sites.filter(s => !assignedIds.has(s.id));
-  const siteMap     = Object.fromEntries(sites.map(s => [s.id, s]));
-
-  renderUnassignedZone(unassigned);
-  renderTimersList(timers, timerStates, siteMap);
-}
-
-function renderUnassignedZone(unassigned) {
-  const zone = document.getElementById('unassigned-zone');
-  zone.innerHTML = '';
-
-  if (unassigned.length === 0) {
-    const hint = document.createElement('div');
-    hint.className = 'drop-hint-outer';
-    hint.textContent = t('dropHintOuter');
-    zone.appendChild(hint);
-  } else {
-    unassigned.forEach(site => zone.appendChild(makeSiteCard(site)));
-  }
-}
-
-function renderTimersList(timers, timerStates, siteMap) {
-  const list = document.getElementById('timers-list');
+  const siteMap = Object.fromEntries(sites.map(s => [s.id, s]));
+  const list    = document.getElementById('timers-list');
   list.innerHTML = '';
 
   if (timers.length === 0) {
@@ -197,11 +158,120 @@ function renderTimersList(timers, timerStates, siteMap) {
   timers.forEach(timer => {
     list.appendChild(makeTimerBox(timer, timerStates[timer.id] || null, siteMap));
   });
+
+  // Restore site form values after render
+  if (activeSiteFormTimerId) {
+    const patternEl  = document.querySelector('.site-form-inline #sf-pattern');
+    const redirectEl = document.querySelector('.site-form-inline #sf-redirect');
+    if (patternEl)  patternEl.value  = savedPattern;
+    if (redirectEl) redirectEl.value = savedRedirect;
+  }
 }
 
-// ── Site card (draggable) ─────────────────────────────────────────────────────
+// ── Timer box ─────────────────────────────────────────────────────────────────
 
-function makeSiteCard(site) {
+function makeTimerBox(timer, state, siteMap) {
+  const box = document.createElement('div');
+  box.className = 'timer-box';
+
+  const now       = Date.now();
+  const ts        = state || { windowStart: null, usedSeconds: 0 };
+  const limitSecs = timer.limitMinutes * 60;
+  const pct       = limitSecs > 0 ? Math.min(100, Math.round((ts.usedSeconds / limitSecs) * 100)) : 0;
+  const barClass  = pct >= 90 ? 'danger' : pct >= 65 ? 'warn' : '';
+  const meta      = `${timer.limitMinutes}min · ${t('reset')} ${formatDuration(timer.resetIntervalMinutes)}`;
+
+  // Header
+  const header = document.createElement('div');
+  header.className = 'timer-header';
+  header.innerHTML = `
+    <div class="timer-name-meta">
+      <span class="timer-name" title="${esc(timer.name)}">${esc(timer.name)}</span>
+      <span class="timer-meta">${meta}</span>
+    </div>`;
+
+  const editBtn = document.createElement('button');
+  editBtn.className = 'icon-btn';
+  editBtn.title = 'Edit';
+  editBtn.textContent = '✏️';
+  editBtn.addEventListener('click', () => showTimerForm('edit', timer));
+
+  const delBtn = document.createElement('button');
+  delBtn.className = 'icon-btn delete';
+  delBtn.title = 'Delete';
+  delBtn.textContent = '×';
+  delBtn.addEventListener('click', () => deleteTimer(timer.id));
+
+  header.append(editBtn, delBtn);
+  box.appendChild(header);
+
+  // Progress (if window is active)
+  if (ts.windowStart !== null) {
+    const expiry = ts.windowStart + timer.resetIntervalMinutes * 60 * 1000;
+    if (now < expiry) {
+      const minsLeft = Math.ceil((expiry - now) / 60000);
+      const progressArea = document.createElement('div');
+      progressArea.className = 'timer-progress-area';
+      progressArea.innerHTML = `
+        <div class="progress-row">
+          <div class="progress-wrap"><div class="progress-bar ${barClass}" style="width:${pct}%"></div></div>
+          <span>${formatTime(ts.usedSeconds)} / ${timer.limitMinutes}min &nbsp;·&nbsp; ${t('resetsIn')} ${formatDuration(minsLeft)}</span>
+        </div>`;
+      box.appendChild(progressArea);
+    }
+  }
+
+  // Sites drop zone
+  const sitesZone = document.createElement('div');
+  sitesZone.className = 'timer-sites';
+  sitesZone.dataset.timerId = timer.id;
+
+  timer.siteIds.forEach(id => {
+    const site = siteMap[id];
+    if (site) sitesZone.appendChild(makeSiteCard(site, timer.id, siteMap));
+  });
+
+  const dropHint = document.createElement('div');
+  dropHint.className = 'drop-hint';
+  dropHint.textContent = t('dropHint');
+  sitesZone.appendChild(dropHint);
+
+  setupDropZone(sitesZone, timer.id);
+  box.appendChild(sitesZone);
+
+  // Add-site button row
+  const addRow = document.createElement('div');
+  addRow.className = 'add-site-row';
+  const addSiteBtn = document.createElement('button');
+  addSiteBtn.type = 'button';
+  addSiteBtn.className = 'add-site-inner';
+  addSiteBtn.textContent = t('addSiteToTimer');
+  addSiteBtn.addEventListener('click', () => {
+    if (activeSiteFormTimerId === timer.id && editingSiteId === null) {
+      // Toggle off
+      activeSiteFormTimerId = null;
+      render();
+      return;
+    }
+    activeSiteFormTimerId = timer.id;
+    editingSiteId = null;
+    render();
+  });
+  addRow.appendChild(addSiteBtn);
+  box.appendChild(addRow);
+
+  // Inline site form (when active for this timer)
+  if (activeSiteFormTimerId === timer.id) {
+    const editSite = editingSiteId ? siteMap[editingSiteId] ?? null : null;
+    box.appendChild(makeSiteForm(timer.id, editSite));
+  }
+
+  return box;
+}
+
+// ── Site card ─────────────────────────────────────────────────────────────────
+
+function makeSiteCard(site, timerId, siteMap) {
   const card = document.createElement('div');
   card.className = 'site-card';
   card.draggable = true;
@@ -237,7 +307,6 @@ function makeSiteCard(site) {
 
   card.append(handle, pattern, badge, editBtn, delBtn);
 
-  // Drag events
   card.addEventListener('dragstart', (e) => {
     e.dataTransfer.setData('text/plain', site.id);
     e.dataTransfer.effectAllowed = 'move';
@@ -245,77 +314,126 @@ function makeSiteCard(site) {
   });
   card.addEventListener('dragend', () => card.classList.remove('dragging'));
 
-  // Button events
-  editBtn.addEventListener('click', (e) => { e.stopPropagation(); showSiteForm('edit', site); });
-  delBtn.addEventListener('click',  (e) => { e.stopPropagation(); deleteSite(site.id); });
+  editBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    activeSiteFormTimerId = timerId;
+    editingSiteId = site.id;
+    render();
+  });
+
+  delBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    deleteSite(site.id);
+  });
 
   return card;
 }
 
-// ── Timer box ─────────────────────────────────────────────────────────────────
+// ── Inline site form ──────────────────────────────────────────────────────────
 
-function makeTimerBox(timer, state, siteMap) {
-  const box = document.createElement('div');
-  box.className = 'timer-box';
+function makeSiteForm(timerId, site = null) {
+  const isEdit = site !== null;
+  const formEl = document.createElement('form');
+  formEl.className = 'site-form-inline';
 
-  const now        = Date.now();
-  const ts         = state || { windowStart: null, usedSeconds: 0 };
-  const limitSecs  = timer.limitMinutes * 60;
-  const pct        = limitSecs > 0 ? Math.min(100, Math.round((ts.usedSeconds / limitSecs) * 100)) : 0;
-  const barClass   = pct >= 90 ? 'danger' : pct >= 65 ? 'warn' : '';
-  const metaText   = `${timer.limitMinutes}min · ${t('reset')} ${formatDuration(timer.resetIntervalMinutes)}`;
+  // Pattern row
+  const patternInput = document.createElement('input');
+  patternInput.type = 'text';
+  patternInput.id = 'sf-pattern';
+  patternInput.className = 'full-input';
+  patternInput.placeholder = t('sfPatternPh');
+  patternInput.value = site?.pattern ?? '';
+  if (isEdit) patternInput.readOnly = true; // pattern is the identifier
 
-  // Progress area (only if window is active and not expired)
-  let progressHtml = '';
-  if (ts.windowStart !== null) {
-    const expiry = ts.windowStart + timer.resetIntervalMinutes * 60 * 1000;
-    if (now < expiry) {
-      const minsLeft = Math.ceil((expiry - now) / 60000);
-      progressHtml = `
-        <div class="timer-progress-area">
-          <div class="progress-row">
-            <div class="progress-wrap"><div class="progress-bar ${barClass}" style="width:${pct}%"></div></div>
-            <span>${formatTime(ts.usedSeconds)} / ${timer.limitMinutes}min &nbsp;·&nbsp; ${t('resetsIn')} ${formatDuration(minsLeft)}</span>
-          </div>
-        </div>`;
-    }
-  }
-
-  box.innerHTML = `
-    <div class="timer-header">
-      <div class="timer-name-meta">
-        <span class="timer-name" title="${esc(timer.name)}">${esc(timer.name)}</span>
-        <span class="timer-meta">${metaText}</span>
-      </div>
-      <button class="icon-btn edit-timer-btn" title="Edit">✏️</button>
-      <button class="icon-btn delete delete-timer-btn" title="Delete">×</button>
-    </div>
-    ${progressHtml}
-    <div class="timer-drop-zone" data-timer-id="${timer.id}"></div>`;
-
-  const dropZone = box.querySelector('.timer-drop-zone');
-
-  // Populate sites
-  timer.siteIds.forEach(id => {
-    const site = siteMap[id];
-    if (site) dropZone.appendChild(makeSiteCard(site));
+  const tabBtn = document.createElement('button');
+  tabBtn.type = 'button';
+  tabBtn.className = 'small-btn';
+  tabBtn.textContent = t('useCurrentTab');
+  tabBtn.addEventListener('click', async () => {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.url) return;
+    try {
+      const url      = new URL(tab.url);
+      const host     = url.hostname.replace(/^www\./, '');
+      const segments = url.pathname.split('/').filter(Boolean);
+      patternInput.value = segments.length > 0 ? `${host}/${segments[0]}` : host;
+    } catch {}
   });
 
-  // Drop hint (always last in the zone)
-  const hint = document.createElement('div');
-  hint.className = 'drop-hint-inner';
-  hint.textContent = t('dropHintInner');
-  dropZone.appendChild(hint);
+  const patternRow = document.createElement('div');
+  patternRow.className = 'input-row';
+  patternRow.append(patternInput, tabBtn);
 
-  setupDropZone(dropZone, timer.id);
+  // Redirect input
+  const redirectInput = document.createElement('input');
+  redirectInput.type = 'text';
+  redirectInput.id = 'sf-redirect';
+  redirectInput.className = 'full-input';
+  redirectInput.placeholder = t('sfRedirectPh');
+  redirectInput.value = site?.redirectUrl ?? '';
+  redirectInput.autocomplete = 'off';
+  redirectInput.spellcheck = false;
 
-  box.querySelector('.edit-timer-btn').addEventListener('click', () => showTimerForm('edit', timer));
-  box.querySelector('.delete-timer-btn').addEventListener('click', () => deleteTimer(timer.id));
+  const redirectHint = document.createElement('div');
+  redirectHint.className = 'hint';
+  redirectHint.textContent = t('sfRedirectHint');
 
-  return box;
+  // Actions
+  const submitBtn = document.createElement('button');
+  submitBtn.type = 'submit';
+  submitBtn.className = 'btn-primary';
+  submitBtn.textContent = isEdit ? t('save') : t('addSiteToTimer');
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'btn-secondary';
+  cancelBtn.textContent = t('cancel');
+  cancelBtn.addEventListener('click', () => {
+    activeSiteFormTimerId = null;
+    editingSiteId = null;
+    render();
+  });
+
+  const actions = document.createElement('div');
+  actions.className = 'form-actions';
+  actions.append(submitBtn, cancelBtn);
+
+  formEl.append(patternRow, redirectInput, redirectHint, actions);
+
+  formEl.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pattern     = patternInput.value.trim();
+    const redirectUrl = redirectInput.value.trim() || null;
+    if (!pattern) { alert(t('alertPattern')); return; }
+
+    const sites = await getSites();
+
+    if (isEdit) {
+      const idx = sites.findIndex(s => s.id === site.id);
+      if (idx !== -1) sites[idx] = { ...sites[idx], redirectUrl };
+      await saveSites(sites);
+    } else {
+      const newId = generateId();
+      sites.push({ id: newId, pattern, redirectUrl });
+      await saveSites(sites);
+      // Assign to this timer
+      const timers = await getTimers();
+      const tIdx = timers.findIndex(tt => tt.id === timerId);
+      if (tIdx !== -1) {
+        timers[tIdx].siteIds.push(newId);
+        await saveTimers(timers);
+      }
+    }
+
+    activeSiteFormTimerId = null;
+    editingSiteId = null;
+    await render();
+  });
+
+  return formEl;
 }
 
-// ── Drag & Drop ───────────────────────────────────────────────────────────────
+// ── Drag & Drop between timers ────────────────────────────────────────────────
 
 function setupDropZone(zone, timerId) {
   zone.addEventListener('dragover', (e) => {
@@ -330,101 +448,42 @@ function setupDropZone(zone, timerId) {
     e.preventDefault();
     zone.classList.remove('drag-over');
     const siteId = e.dataTransfer.getData('text/plain');
-    if (siteId) await moveSiteToTimer(siteId, timerId);
+    if (!siteId) return;
+
+    const timers = await getTimers();
+    const updated = timers.map(t => ({ ...t, siteIds: t.siteIds.filter(id => id !== siteId) }));
+    const idx = updated.findIndex(t => t.id === timerId);
+    if (idx !== -1 && !updated[idx].siteIds.includes(siteId)) updated[idx].siteIds.push(siteId);
+    await saveTimers(updated);
+    await render();
   });
 }
 
-async function moveSiteToTimer(siteId, targetTimerId) {
-  const timers = await getTimers();
-  // Remove from all timers
-  const updated = timers.map(t => ({ ...t, siteIds: t.siteIds.filter(id => id !== siteId) }));
-  // Add to target (if not unassigning)
-  if (targetTimerId) {
-    const idx = updated.findIndex(t => t.id === targetTimerId);
-    if (idx !== -1 && !updated[idx].siteIds.includes(siteId)) updated[idx].siteIds.push(siteId);
-  }
-  await saveTimers(updated);
-  await render();
-}
-
-// ── Delete helpers ────────────────────────────────────────────────────────────
+// ── Delete ────────────────────────────────────────────────────────────────────
 
 async function deleteSite(siteId) {
   const [sites, timers] = await Promise.all([getSites(), getTimers()]);
   await saveSites(sites.filter(s => s.id !== siteId));
   await saveTimers(timers.map(t => ({ ...t, siteIds: t.siteIds.filter(id => id !== siteId) })));
-  if (editingSiteId === siteId) hideSiteForm();
+  if (editingSiteId === siteId) { activeSiteFormTimerId = null; editingSiteId = null; }
   await render();
 }
 
 async function deleteTimer(timerId) {
-  const timers = await getTimers();
+  const [sites, timers] = await Promise.all([getSites(), getTimers()]);
+  const timer = timers.find(t => t.id === timerId);
+  // Delete the timer's sites too
+  const siteIdsToDelete = new Set(timer?.siteIds ?? []);
+  await saveSites(sites.filter(s => !siteIdsToDelete.has(s.id)));
   await saveTimers(timers.filter(t => t.id !== timerId));
-  // Also remove timer state
+  // Clean up timer state
   const { timerStates } = await chrome.storage.local.get({ timerStates: {} });
   delete timerStates[timerId];
   await chrome.storage.local.set({ timerStates });
   if (editingTimerId === timerId) hideTimerForm();
+  if (activeSiteFormTimerId === timerId) { activeSiteFormTimerId = null; editingSiteId = null; }
   await render();
 }
-
-// ── Site form ─────────────────────────────────────────────────────────────────
-
-function showSiteForm(mode, site = null) {
-  editingSiteId = mode === 'edit' ? site.id : null;
-  document.getElementById('sf-pattern').value = site?.pattern ?? '';
-  document.getElementById('sf-redirect').value = site?.redirectUrl ?? '';
-  document.getElementById('sf-pattern').readOnly = mode === 'edit';
-  refreshFormTitles();
-  document.getElementById('site-form').hidden = false;
-  document.getElementById('sf-pattern').focus();
-}
-
-function hideSiteForm() {
-  editingSiteId = null;
-  document.getElementById('site-form').hidden = true;
-  document.getElementById('sf-pattern').readOnly = false;
-  refreshFormTitles();
-}
-
-document.getElementById('add-site-btn').addEventListener('click', () => {
-  if (!document.getElementById('site-form').hidden && editingSiteId === null) { hideSiteForm(); return; }
-  showSiteForm('add');
-});
-
-document.getElementById('sf-cancel').addEventListener('click', hideSiteForm);
-
-document.getElementById('use-current-tab').addEventListener('click', async () => {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.url) return;
-  try {
-    const url      = new URL(tab.url);
-    const host     = url.hostname.replace(/^www\./, '');
-    const segments = url.pathname.split('/').filter(Boolean);
-    document.getElementById('sf-pattern').value = segments.length > 0 ? `${host}/${segments[0]}` : host;
-  } catch {}
-});
-
-document.getElementById('site-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const pattern    = document.getElementById('sf-pattern').value.trim();
-  const redirectUrl = document.getElementById('sf-redirect').value.trim() || null;
-  if (!pattern) { alert(t('alertPattern')); return; }
-
-  const sites = await getSites();
-
-  if (editingSiteId !== null) {
-    const idx = sites.findIndex(s => s.id === editingSiteId);
-    if (idx !== -1) sites[idx] = { ...sites[idx], redirectUrl };
-    await saveSites(sites);
-  } else {
-    sites.push({ id: generateId(), pattern, redirectUrl });
-    await saveSites(sites);
-  }
-
-  hideSiteForm();
-  await render();
-});
 
 // ── Timer form ────────────────────────────────────────────────────────────────
 
@@ -433,7 +492,7 @@ function showTimerForm(mode, timer = null) {
   document.getElementById('tf-name').value  = timer?.name ?? '';
   document.getElementById('tf-limit').value = timer?.limitMinutes ?? '';
   document.getElementById('tf-reset').value = timer?.resetIntervalMinutes ?? '';
-  refreshFormTitles();
+  refreshTimerFormTitle();
   document.getElementById('timer-form').hidden = false;
   document.getElementById('tf-name').focus();
 }
@@ -441,7 +500,7 @@ function showTimerForm(mode, timer = null) {
 function hideTimerForm() {
   editingTimerId = null;
   document.getElementById('timer-form').hidden = true;
-  refreshFormTitles();
+  refreshTimerFormTitle();
 }
 
 document.getElementById('add-timer-btn').addEventListener('click', () => {
@@ -461,7 +520,6 @@ document.getElementById('timer-form').addEventListener('submit', async (e) => {
   if (!resetIntervalMinutes) { alert(t('alertReset')); return; }
 
   const timers = await getTimers();
-
   if (editingTimerId !== null) {
     const idx = timers.findIndex(t => t.id === editingTimerId);
     if (idx !== -1) timers[idx] = { ...timers[idx], name, limitMinutes, resetIntervalMinutes };
@@ -470,7 +528,6 @@ document.getElementById('timer-form').addEventListener('submit', async (e) => {
     timers.push({ id: generateId(), name, limitMinutes, resetIntervalMinutes, siteIds: [] });
     await saveTimers(timers);
   }
-
   hideTimerForm();
   await render();
 });
@@ -498,7 +555,7 @@ document.getElementById('focus-toggle').addEventListener('change', async (e) => 
   }
 });
 
-// ── Dark mode / Language ──────────────────────────────────────────────────────
+// ── Dark / Language ───────────────────────────────────────────────────────────
 
 document.getElementById('dark-btn').addEventListener('click', async () => {
   await chrome.storage.local.set({ darkMode: !isDark });
@@ -509,25 +566,6 @@ document.getElementById('lang-btn').addEventListener('click', async () => {
   const next = currentLang === 'fr' ? 'en' : 'fr';
   await chrome.storage.local.set({ lang: next });
   applyLang(next);
-});
-
-// ── Unassigned drop zone (set up once) ───────────────────────────────────────
-
-const unassignedZone = document.getElementById('unassigned-zone');
-
-unassignedZone.addEventListener('dragover', (e) => {
-  e.preventDefault();
-  e.dataTransfer.dropEffect = 'move';
-  unassignedZone.classList.add('drag-over');
-});
-unassignedZone.addEventListener('dragleave', (e) => {
-  if (!unassignedZone.contains(e.relatedTarget)) unassignedZone.classList.remove('drag-over');
-});
-unassignedZone.addEventListener('drop', async (e) => {
-  e.preventDefault();
-  unassignedZone.classList.remove('drag-over');
-  const siteId = e.dataTransfer.getData('text/plain');
-  if (siteId) await moveSiteToTimer(siteId, null); // null = unassign
 });
 
 // ── Init ─────────────────────────────────────────────────────────────────────

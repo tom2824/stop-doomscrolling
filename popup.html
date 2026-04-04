@@ -84,7 +84,7 @@
     .toggle input:checked + .slider::before { transform: translateX(18px); }
 
     /* ── Section header ── */
-    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
     .add-btn {
       font-size: 11px; padding: 3px 9px; background: var(--bg3);
@@ -92,33 +92,14 @@
     }
     .add-btn:hover { background: var(--hover); }
 
-    /* ── Site cards ── */
-    .site-card {
-      display: flex; align-items: center; gap: 5px;
-      padding: 6px 8px; background: var(--bg2); border-radius: 6px; margin-bottom: 4px;
-      cursor: grab; user-select: none; transition: opacity 0.15s;
-    }
-    .site-card:active { cursor: grabbing; }
-    .site-card.dragging { opacity: 0.35; }
-    .drag-handle { color: var(--border); font-size: 11px; flex-shrink: 0; line-height: 1; cursor: grab; }
-    .site-pattern { flex: 1; font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-    .site-redirect-badge { font-size: 10px; color: var(--muted); flex-shrink: 0; white-space: nowrap; max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
-
-    /* ── Unassigned zone ── */
-    .unassigned-zone {
-      min-height: 38px; border-radius: 7px; padding: 2px;
-      transition: background 0.15s, outline 0.15s;
-      margin-bottom: 4px;
-    }
-    .unassigned-zone.drag-over { background: var(--dnd-bg); outline: 2px dashed var(--dnd-border); }
-    .drop-hint-outer { font-size: 11px; color: var(--border); text-align: center; padding: 8px 0; }
-
     /* ── Timer box ── */
     .timer-box { border: 1px solid var(--border); border-radius: 9px; margin-bottom: 10px; overflow: hidden; }
+
     .timer-header { display: flex; align-items: center; padding: 8px 10px; background: var(--bg2); gap: 6px; }
     .timer-name-meta { flex: 1; min-width: 0; }
     .timer-name { display: block; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .timer-meta { font-size: 10px; color: var(--muted); }
+
     .icon-btn {
       background: none; border: none; color: var(--border); cursor: pointer;
       font-size: 14px; line-height: 1; padding: 2px 4px; flex-shrink: 0; border-radius: 4px;
@@ -134,23 +115,46 @@
     .progress-bar.warn   { background: var(--warn); }
     .progress-bar.danger { background: var(--danger); }
 
-    /* ── Timer drop zone ── */
-    .timer-drop-zone { min-height: 44px; padding: 6px 8px; background: var(--bg); transition: background 0.15s, outline 0.15s; }
-    .timer-drop-zone.drag-over { background: var(--dnd-bg); outline: 2px dashed var(--dnd-border); outline-offset: -3px; }
-    .drop-hint-inner { font-size: 11px; color: var(--border); text-align: center; padding: 6px 0; border: 2px dashed var(--divider); border-radius: 5px; }
+    /* ── Sites inside timer ── */
+    .timer-sites { padding: 5px 7px 3px; background: var(--bg); }
+    .timer-sites.drag-over { background: var(--dnd-bg); outline: 2px dashed var(--dnd-border); outline-offset: -3px; }
 
-    /* ── Divider ── */
-    hr { border: none; border-top: 1px solid var(--divider); margin: 14px 0; }
-
-    /* ── Form panel ── */
-    .form-panel {
-      background: var(--bg2); border-radius: 8px; padding: 10px 11px;
-      margin-top: 6px; margin-bottom: 6px;
-      display: flex; flex-direction: column; gap: 7px;
+    /* ── Site card ── */
+    .site-card {
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 7px; background: var(--bg2); border-radius: 6px; margin-bottom: 4px;
+      cursor: grab; user-select: none; transition: opacity 0.15s;
     }
-    .form-panel[hidden] { display: none; }
-    .form-panel-title { font-size: 12px; font-weight: 700; color: var(--text2); }
+    .site-card:active { cursor: grabbing; }
+    .site-card.dragging { opacity: 0.35; }
+    .drag-handle { color: var(--border); font-size: 11px; flex-shrink: 0; line-height: 1; }
+    .site-pattern { flex: 1; font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .site-redirect-badge { font-size: 10px; color: var(--muted); flex-shrink: 0; white-space: nowrap; max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
 
+    /* ── Drop hint ── */
+    .drop-hint {
+      font-size: 11px; color: var(--border); text-align: center;
+      padding: 6px 0; border: 2px dashed var(--divider); border-radius: 5px; margin-bottom: 4px;
+    }
+
+    /* ── Add-site row ── */
+    .add-site-row { padding: 4px 7px 7px; background: var(--bg); }
+    .add-site-inner {
+      width: 100%; font-size: 11px; padding: 4px 8px;
+      background: none; border: 1px dashed var(--border); border-radius: 5px;
+      cursor: pointer; color: var(--muted); text-align: center;
+    }
+    .add-site-inner:hover { border-color: var(--accent); color: var(--accent); background: var(--dnd-bg); }
+
+    /* ── Inline site form ── */
+    .site-form-inline {
+      border-top: 1px solid var(--divider);
+      padding: 8px 8px 9px;
+      background: var(--bg);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+
+    /* ── Shared form styles ── */
     .full-input {
       width: 100%; padding: 6px 9px; border: 1px solid var(--border); border-radius: 5px;
       font-size: 12px; background: var(--bg); color: var(--text);
@@ -166,6 +170,8 @@
     }
     .small-btn:hover { background: var(--hover); }
 
+    .hint { font-size: 10px; color: var(--muted); }
+
     .row { display: flex; align-items: center; gap: 8px; }
     .row label { flex: 1; font-size: 12px; color: var(--text2); }
     .row input[type="number"] {
@@ -175,25 +181,31 @@
     .row input[type="number"]:focus { outline: none; border-color: var(--accent); }
     .unit { font-size: 11px; color: var(--muted); }
 
-    .hint { font-size: 10px; color: var(--muted); margin-top: -2px; }
-
-    .form-actions { display: flex; gap: 6px; margin-top: 1px; }
+    .form-actions { display: flex; gap: 6px; }
     .btn-primary {
-      flex: 1; padding: 7px; background: var(--accent); color: #fff;
+      flex: 1; padding: 6px; background: var(--accent); color: #fff;
       border: none; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: 600;
     }
     .btn-primary:hover { background: var(--accent-h); }
     .btn-secondary {
-      padding: 7px 12px; background: var(--bg3); color: var(--text2);
+      padding: 6px 12px; background: var(--bg3); color: var(--text2);
       border: 1px solid var(--border); border-radius: 5px; cursor: pointer; font-size: 12px;
     }
     .btn-secondary:hover { background: var(--hover); }
 
-    .empty { color: var(--muted); font-size: 12px; text-align: center; padding: 8px 0; }
+    /* ── Timer form (static, below timers list) ── */
+    .timer-form-panel {
+      background: var(--bg2); border-radius: 8px; padding: 10px 11px;
+      margin-top: 2px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .timer-form-panel[hidden] { display: none; }
+    .form-panel-title { font-size: 12px; font-weight: 700; color: var(--text2); margin-bottom: 1px; }
+
+    .empty { color: var(--muted); font-size: 12px; text-align: center; padding: 10px 0; }
   </style>
 </head>
 <body>
-  <!-- Header -->
   <div class="header">
     <div>
       <h2>Stop Doomscrolling</h2>
@@ -205,7 +217,6 @@
     </div>
   </div>
 
-  <!-- Focus Mode -->
   <div class="focus-banner" id="focus-banner">
     <div class="focus-label">
       <span class="focus-title">Focus Mode</span>
@@ -219,36 +230,15 @@
     </div>
   </div>
 
-  <!-- Sites section -->
-  <div class="section-header">
-    <span class="section-title" id="sites-title"></span>
-    <button class="add-btn" id="add-site-btn"></button>
-  </div>
-  <div id="unassigned-zone" class="unassigned-zone"></div>
-  <div id="site-form" class="form-panel" hidden>
-    <div class="form-panel-title" id="sf-title"></div>
-    <div class="input-row">
-      <input type="text" id="sf-pattern" class="full-input">
-      <button type="button" id="use-current-tab" class="small-btn"></button>
-    </div>
-    <div class="hint" id="sf-pattern-hint"></div>
-    <input type="text" id="sf-redirect" class="full-input" autocomplete="off" spellcheck="false">
-    <div class="hint" id="sf-redirect-hint"></div>
-    <div class="form-actions">
-      <button id="sf-submit" class="btn-primary"></button>
-      <button id="sf-cancel" class="btn-secondary"></button>
-    </div>
-  </div>
-
-  <hr>
-
-  <!-- Timers section -->
   <div class="section-header">
     <span class="section-title" id="timers-title"></span>
     <button class="add-btn" id="add-timer-btn"></button>
   </div>
+
   <div id="timers-list"></div>
-  <div id="timer-form" class="form-panel" hidden>
+
+  <!-- Timer add/edit form -->
+  <form id="timer-form" class="timer-form-panel" hidden>
     <div class="form-panel-title" id="tf-title"></div>
     <input type="text" id="tf-name" class="full-input">
     <div class="row">
@@ -262,10 +252,10 @@
       <span class="unit">min</span>
     </div>
     <div class="form-actions">
-      <button id="tf-submit" class="btn-primary"></button>
-      <button id="tf-cancel" class="btn-secondary"></button>
+      <button type="submit" id="tf-submit" class="btn-primary"></button>
+      <button type="button" id="tf-cancel" class="btn-secondary"></button>
     </div>
-  </div>
+  </form>
 
   <script src="popup.js"></script>
 </body>
