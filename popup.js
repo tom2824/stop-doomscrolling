@@ -138,9 +138,10 @@ function refreshTimerFormTitle() {
 // ── Render ────────────────────────────────────────────────────────────────────
 
 async function render() {
-  // Preserve site form values only if the form was already open before this render
-  // (avoids overwriting pre-populated values when first opening an edit form)
-  const formWasOpen   = document.querySelector('.site-form-inline') !== null;
+  // Preserve site form values only if the form was already open AND for the same site
+  const prevForm      = document.querySelector('.site-form-inline');
+  const formWasOpen   = prevForm !== null;
+  const prevSiteId    = prevForm?.dataset.siteId ?? null;
   const savedPattern  = formWasOpen ? (document.querySelector('.site-form-inline #sf-pattern')?.value  ?? '') : null;
   const savedRedirect = formWasOpen ? (document.querySelector('.site-form-inline #sf-redirect')?.value ?? '') : null;
 
@@ -161,8 +162,8 @@ async function render() {
     list.appendChild(makeTimerBox(timer, timerStates[timer.id] || null, siteMap));
   });
 
-  // Restore values only when the form was already open (e.g. DnD happened while typing)
-  if (activeSiteFormTimerId && formWasOpen) {
+  // Restore values only when the form was already open for the same site (e.g. DnD while typing)
+  if (activeSiteFormTimerId && formWasOpen && prevSiteId === (editingSiteId ?? '')) {
     const patternEl  = document.querySelector('.site-form-inline #sf-pattern');
     const redirectEl = document.querySelector('.site-form-inline #sf-redirect');
     if (patternEl)  patternEl.value  = savedPattern;
@@ -333,6 +334,7 @@ function makeSiteForm(timerId, site = null) {
   const isEdit = site !== null;
   const formEl = document.createElement('form');
   formEl.className = 'site-form-inline';
+  formEl.dataset.siteId = site?.id ?? '';
 
   // Pattern row
   const patternInput = document.createElement('input');
