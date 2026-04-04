@@ -58,18 +58,12 @@ async function poll() {
   createOverlay();
   if (!overlay) return;
 
-  const { elapsedSeconds, rule } = res;
+  const { remainingSeconds, limitMinutes } = res;
+  const limitSecs = limitMinutes * 60;
+  const pct = 1 - (remainingSeconds / limitSecs);
 
-  if (rule.sessionLimit) {
-    const limitSecs  = rule.sessionLimit * 60;
-    const remaining  = Math.max(0, limitSecs - elapsedSeconds);
-    const pct        = elapsedSeconds / limitSecs;
-    overlay.style.color = pct >= 0.9 ? '#ff5555' : pct >= 0.65 ? '#ffaa33' : '#ffffff';
-    overlay.textContent = `⏱ ${formatTime(remaining)}`;
-  } else {
-    overlay.style.color = '#ffffff';
-    overlay.textContent = `⏱ ${formatTime(elapsedSeconds)}`;
-  }
+  overlay.style.color = pct >= 0.9 ? '#ff5555' : pct >= 0.65 ? '#ffaa33' : '#ffffff';
+  overlay.textContent = `⏱ ${formatTime(remainingSeconds)}`;
 }
 
 pollInterval = setInterval(poll, 1000);

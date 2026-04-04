@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <style>
-    /* ── CSS variables (light / dark) ── */
+    /* ── CSS variables ── */
     :root {
       --bg:          #ffffff;
       --bg2:         #f7f7f7;
@@ -21,6 +21,8 @@
       --accent-h:    #0052a3;
       --focus-bg:    #f0f0f0;
       --focus-dark:  #1a1a2e;
+      --warn:        #e67700;
+      --danger:      #cc2200;
     }
     body.dark {
       --bg:          #1c1c1e;
@@ -43,7 +45,7 @@
 
     * { box-sizing: border-box; }
     body {
-      width: 320px;
+      width: 340px;
       font-family: system-ui, -apple-system, sans-serif;
       padding: 14px 16px 16px;
       margin: 0;
@@ -58,21 +60,9 @@
       justify-content: space-between;
       margin-bottom: 14px;
     }
-    h2 {
-      margin: 0 0 2px;
-      font-size: 15px;
-      font-weight: 700;
-    }
-    .subtitle {
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .header-btns {
-      display: flex;
-      gap: 5px;
-      margin-top: 1px;
-      flex-shrink: 0;
-    }
+    h2 { margin: 0 0 2px; font-size: 15px; font-weight: 700; }
+    .subtitle { font-size: 11px; color: var(--muted); }
+    .header-btns { display: flex; gap: 5px; margin-top: 1px; flex-shrink: 0; }
     .icon-toggle {
       background: var(--bg3);
       border: 1px solid var(--border);
@@ -103,12 +93,7 @@
 
     /* ── Toggle switch ── */
     .toggle-wrap { flex-shrink: 0; }
-    .toggle {
-      position: relative;
-      display: inline-block;
-      width: 40px;
-      height: 22px;
-    }
+    .toggle { position: relative; display: inline-block; width: 40px; height: 22px; }
     .toggle input { display: none; }
     .slider {
       position: absolute;
@@ -130,29 +115,32 @@
     .toggle input:checked + .slider { background: #cc2200; }
     .toggle input:checked + .slider::before { transform: translateX(18px); }
 
-    /* ── Rules list ── */
-    .rule {
-      display: flex;
-      align-items: center;
-      padding: 8px 10px;
+    /* ── Group card ── */
+    .group {
       background: var(--bg2);
-      border-radius: 7px;
-      margin-bottom: 7px;
-      gap: 6px;
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
     }
-    .rule.editing {
+    .group.editing {
       background: var(--editing-bg);
       outline: 2px solid var(--editing-bdr);
     }
-    .rule-info { flex: 1; min-width: 0; }
-    .rule-pattern {
-      font-weight: 600;
+    .group-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+    .group-name {
+      flex: 1;
+      font-weight: 700;
       font-size: 13px;
+      min-width: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .rule-limits { color: var(--muted); font-size: 11px; margin-top: 2px; }
     .icon-btn {
       background: none;
       border: none;
@@ -165,7 +153,46 @@
       border-radius: 4px;
     }
     .icon-btn:hover { color: var(--text2); background: var(--hover); }
-    .icon-btn.delete:hover { color: #cc2200; background: var(--del-hover); }
+    .icon-btn.delete:hover { color: var(--danger); background: var(--del-hover); }
+
+    .group-patterns {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ── Progress bar ── */
+    .group-progress-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .progress-wrap {
+      flex: 1;
+      height: 5px;
+      background: var(--divider);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      border-radius: 3px;
+      background: var(--accent);
+      transition: width 0.3s;
+    }
+    .progress-bar.warn   { background: var(--warn); }
+    .progress-bar.danger { background: var(--danger); }
+
+    .group-reset {
+      font-size: 10px;
+      color: var(--muted);
+    }
 
     /* ── Divider ── */
     hr { border: none; border-top: 1px solid var(--divider); margin: 12px 0; }
@@ -189,10 +216,12 @@
       border-radius: 4px;
     }
     #cancel-edit-btn:hover { background: var(--hover); color: var(--text); }
+
     form { display: flex; flex-direction: column; gap: 8px; }
-    .pattern-row { display: flex; gap: 6px; align-items: center; }
-    .pattern-row input[type="text"] {
-      flex: 1;
+
+    /* Full-width text inputs */
+    .full-input {
+      width: 100%;
       padding: 7px 9px;
       border: 1px solid var(--border);
       border-radius: 5px;
@@ -200,24 +229,86 @@
       background: var(--bg);
       color: var(--text);
     }
-    .pattern-row input[type="text"]:focus { outline: none; border-color: var(--accent); }
-    #use-current-tab {
+    .full-input:focus { outline: none; border-color: var(--accent); }
+    .full-input::placeholder { color: var(--muted); }
+
+    /* Patterns section */
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text2);
+      margin-bottom: 5px;
+    }
+    .patterns-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-bottom: 5px;
+    }
+    .pattern-tag {
+      display: flex;
+      align-items: center;
+      background: var(--bg3);
+      border-radius: 5px;
+      padding: 4px 8px;
+      gap: 6px;
+    }
+    .pattern-tag-text {
+      flex: 1;
+      font-size: 12px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .remove-pattern {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 14px;
+      padding: 0 2px;
+      line-height: 1;
+      flex-shrink: 0;
+      border-radius: 3px;
+    }
+    .remove-pattern:hover { color: var(--danger); background: var(--del-hover); }
+
+    .pattern-add-row {
+      display: flex;
+      gap: 5px;
+    }
+    .pattern-add-row input {
+      flex: 1;
       padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 12px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .pattern-add-row input:focus { outline: none; border-color: var(--accent); }
+    .pattern-add-row input::placeholder { color: var(--muted); }
+    .small-btn {
+      padding: 6px 9px;
       background: var(--bg3);
       border: 1px solid var(--border);
       border-radius: 5px;
       cursor: pointer;
       font-size: 12px;
-      white-space: nowrap;
       color: var(--text2);
+      white-space: nowrap;
       flex-shrink: 0;
     }
-    #use-current-tab:hover { background: var(--hover); }
-    .hint { font-size: 11px; color: var(--muted); margin-top: -4px; }
+    .small-btn:hover { background: var(--hover); }
+
+    .hint { font-size: 11px; color: var(--muted); }
+
+    /* Row (label + number + unit) */
     .row { display: flex; align-items: center; gap: 8px; }
     .row label { flex: 1; font-size: 13px; color: var(--text2); }
     .row input[type="number"] {
-      width: 64px;
+      width: 70px;
       padding: 6px 8px;
       border: 1px solid var(--border);
       border-radius: 5px;
@@ -227,7 +318,8 @@
       color: var(--text);
     }
     .row input[type="number"]:focus { outline: none; border-color: var(--accent); }
-    .row .unit { font-size: 12px; color: var(--muted); }
+    .row .unit { font-size: 12px; color: var(--muted); width: 24px; }
+
     button[type="submit"] {
       padding: 8px;
       background: var(--accent);
@@ -241,42 +333,7 @@
     }
     button[type="submit"]:hover { background: var(--accent-h); }
 
-    /* ── Today usage ── */
     .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 10px 0; }
-    .today-row {
-      display: flex;
-      align-items: center;
-      font-size: 11px;
-      color: var(--muted);
-      padding: 2px 0;
-      gap: 6px;
-    }
-    .today-bar-wrap {
-      flex: 1;
-      height: 4px;
-      background: var(--divider);
-      border-radius: 2px;
-    }
-    .today-bar { height: 4px; background: var(--accent); border-radius: 2px; }
-    .today-bar.warn { background: #e67700; }
-    .today-bar.over { background: #cc2200; }
-
-    /* ── Redirect field ── */
-    .full-row { display: flex; flex-direction: column; gap: 3px; }
-    .full-row label { font-size: 13px; color: var(--text2); }
-    .full-row input[type="text"] {
-      width: 100%;
-      padding: 6px 9px;
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      font-size: 12px;
-      background: var(--bg);
-      color: var(--text);
-    }
-    .full-row input[type="text"]:focus { outline: none; border-color: var(--accent); }
-
-    /* ── Rule redirect badge ── */
-    .rule-redirect { color: var(--muted); font-size: 11px; margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -304,7 +361,7 @@
     </div>
   </div>
 
-  <div id="rules-list"></div>
+  <div id="groups-list"></div>
 
   <hr>
 
@@ -314,26 +371,37 @@
   </div>
 
   <form id="add-form">
-    <div class="pattern-row">
-      <input type="text" id="pattern" required>
-      <button type="button" id="use-current-tab"></button>
+    <input type="text" id="group-name" class="full-input" required>
+
+    <div>
+      <div class="section-label" id="patterns-section-label"></div>
+      <div id="patterns-list" class="patterns-list"></div>
+      <div class="pattern-add-row">
+        <input type="text" id="new-pattern">
+        <button type="button" id="add-pattern-btn">+</button>
+        <button type="button" id="use-current-tab" class="small-btn"></button>
+      </div>
+      <div class="hint" id="pattern-hint" style="margin-top:4px"></div>
     </div>
-    <div class="hint" id="pattern-hint"></div>
+
     <div class="row">
-      <label id="session-label"></label>
-      <input type="number" id="sessionLimit" min="1" max="999" placeholder="—">
+      <label id="limit-label"></label>
+      <input type="number" id="limitMinutes" min="1" max="9999" placeholder="15">
       <span class="unit">min</span>
     </div>
+
     <div class="row">
-      <label id="daily-label"></label>
-      <input type="number" id="dailyLimit" min="1" max="999" placeholder="—">
+      <label id="reset-label"></label>
+      <input type="number" id="resetIntervalMinutes" min="1" max="99999" placeholder="60">
       <span class="unit">min</span>
     </div>
-    <div class="full-row">
-      <label id="redirect-label"></label>
-      <input type="text" id="redirectUrl" autocomplete="off" spellcheck="false">
-      <div class="hint" id="redirect-hint"></div>
+
+    <div>
+      <div class="section-label" id="redirect-section-label" style="margin-bottom:4px"></div>
+      <input type="text" id="redirectUrl" class="full-input" autocomplete="off" spellcheck="false">
+      <div class="hint" id="redirect-hint" style="margin-top:3px"></div>
     </div>
+
     <button type="submit" id="submit-btn"></button>
   </form>
 

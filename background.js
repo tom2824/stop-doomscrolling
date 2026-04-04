@@ -1,38 +1,70 @@
-// background.js — service worker Stop Doomscrolling
+// background.js — Stop Doomscrolling
 
-const DEFAULT_RULES = [
-  { pattern: 'youtube.com/shorts',  sessionLimit: 10, dailyLimit: null, redirectUrl: 'https://www.youtube.com' },
-  { pattern: 'tiktok.com',          sessionLimit: 10, dailyLimit: null, redirectUrl: 'https://www.tiktok.com' },
-  { pattern: 'instagram.com/reels', sessionLimit: 10, dailyLimit: null, redirectUrl: 'https://www.instagram.com' },
-  { pattern: 'twitter.com',         sessionLimit: 10, dailyLimit: null, redirectUrl: null },
-  { pattern: 'x.com',               sessionLimit: 10, dailyLimit: null, redirectUrl: null },
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+const DEFAULT_GROUPS = [
+  {
+    id: 'default-shorts',
+    name: 'Short-form video',
+    patterns: ['youtube.com/shorts', 'tiktok.com', 'instagram.com/reels'],
+    limitMinutes: 15,
+    resetIntervalMinutes: 60,
+    redirectUrl: null,
+  },
+  {
+    id: 'default-twitter',
+    name: 'Twitter / X',
+    patterns: ['twitter.com', 'x.com'],
+    limitMinutes: 10,
+    resetIntervalMinutes: 60,
+    redirectUrl: null,
+  },
 ];
 
-chrome.runtime.onInstalled.addListener(async (details) => {
-  if (details.reason === 'install') {
-    const { rules } = await chrome.storage.local.get({ rules: [] });
-    if (rules.length === 0) {
-      await chrome.storage.local.set({ rules: DEFAULT_RULES });
-    }
+chrome.runtime.onInstalled.addListener(async () => {
+  const { groups, rules } = await chrome.storage.local.get({ groups: null, rules: null });
+  if (groups !== null) return; // already on new format
+
+  if (rules && rules.length > 0) {
+    // Migrate old single-rule format to groups
+    const migrated = rules.map(r => ({
+      id: generateId(),
+      name: r.pattern,
+      patterns: [r.pattern],
+      limitMinutes: r.sessionLimit || 10,
+      resetIntervalMinutes: 60,
+      redirectUrl: r.redirectUrl || null,
+    }));
+    await chrome.storage.local.set({ groups: migrated });
+  } else {
+    await chrome.storage.local.set({ groups: DEFAULT_GROUPS });
   }
 });
 
-function getToday() {
-  return new Date().toISOString().split('T')[0];
+// ── Storage helpers ──────────────────────────────────────────────────────────
+
+async function getGroups() {
+  const { groups } = await chrome.storage.local.get({ groups: [] });
+  return groups;
 }
 
-function urlMatchesPattern(url, pattern) {
-  if (!url) return false;
-  return url.toLowerCase().includes(pattern.toLowerCase());
+async function getGroupState(groupId) {
+  const { groupStates } = await chrome.storage.local.get({ groupStates: {} });
+  return groupStates[groupId] || { windowStart: null, usedSeconds: 0 };
 }
 
-function findMatchingRule(url, rules) {
-  return rules.find(r => urlMatchesPattern(url, r.pattern)) || null;
+async function saveGroupState(groupId, state) {
+  const { groupStates } = await chrome.storage.local.get({ groupStates: {} });
+  groupStates[groupId] = state;
+  await chrome.storage.local.set({ groupStates });
 }
 
-async function getRules() {
-  const { rules } = await chrome.storage.local.get({ rules: [] });
-  return rules;
+function findMatchingGroup(url, groups) {
+  if (!url) return null;
+  const lower = url.toLowerCase();
+  return groups.find(g => g.patterns.some(p => lower.includes(p.toLowerCase()))) || null;
 }
 
 async function isFocusModeOn() {
@@ -40,45 +72,30 @@ async function isFocusModeOn() {
   return focusMode;
 }
 
-async function closeOrRedirect(tabId, rule) {
-  if (rule.redirectUrl) {
-    try { await chrome.tabs.update(tabId, { url: rule.redirectUrl }); } catch {}
+async function closeOrRedirect(tabId, group) {
+  if (group.redirectUrl) {
+    try { await chrome.tabs.update(tabId, { url: group.redirectUrl }); } catch {}
   } else {
     try { chrome.tabs.remove(tabId); } catch {}
   }
 }
 
-// In focus mode: immediately close any tab matching a rule (no redirect)
+// In focus mode: immediately close (no redirect)
 async function checkFocusMode(tabId, url) {
   if (!await isFocusModeOn()) return false;
-  const rules = await getRules();
-  if (!findMatchingRule(url, rules)) return false;
+  const groups = await getGroups();
+  if (!findMatchingGroup(url, groups)) return false;
   try { chrome.tabs.remove(tabId); } catch {}
   return true;
 }
 
-async function getDailyUsage() {
-  const today = getToday();
-  const { daily } = await chrome.storage.local.get({ daily: { date: '', usage: {} } });
-  if (daily.date !== today) return { date: today, usage: {} };
-  return daily;
-}
+// ── Session state ─────────────────────────────────────────────────────────────
 
-async function addDailySeconds(pattern, seconds) {
-  if (seconds <= 0) return;
-  const daily = await getDailyUsage();
-  daily.usage[pattern] = (daily.usage[pattern] || 0) + seconds;
-  await chrome.storage.local.set({ daily });
-}
-
-// State persisted in session storage
-// activePattern is stored so stopTracking can attribute time correctly even after
-// the URL has already changed (e.g. navigating away from reels).
 async function getState() {
   return await chrome.storage.session.get({
     activeTabId:   null,
     activeSince:   null,
-    activePattern: null,
+    activeGroupId: null,
   });
 }
 
@@ -87,83 +104,118 @@ async function setState(updates) {
 }
 
 async function clearState() {
-  await chrome.storage.session.set({ activeTabId: null, activeSince: null, activePattern: null });
+  await chrome.storage.session.set({ activeTabId: null, activeSince: null, activeGroupId: null });
 }
 
-// Save elapsed time using the stored pattern (not the current URL, which may have changed)
+// ── Tracking ──────────────────────────────────────────────────────────────────
+
 async function stopTracking() {
-  const { activeTabId, activeSince, activePattern } = await getState();
+  const { activeTabId, activeSince, activeGroupId } = await getState();
   if (activeTabId === null || activeSince === null) return;
 
-  if (activePattern) {
+  if (activeGroupId) {
     const elapsed = Math.floor((Date.now() - activeSince) / 1000);
-    await addDailySeconds(activePattern, elapsed);
+    if (elapsed > 0) {
+      const gs = await getGroupState(activeGroupId);
+      await saveGroupState(activeGroupId, { ...gs, usedSeconds: gs.usedSeconds + elapsed });
+    }
   }
 
   await clearState();
 }
 
-// url is optional — if provided, avoids an extra chrome.tabs.get call
-async function startTracking(tabId, url = null) {
-  let pattern = null;
-  try {
-    const resolvedUrl = url ?? (await chrome.tabs.get(tabId)).url;
-    const rules = await getRules();
-    const rule = findMatchingRule(resolvedUrl, rules);
-    pattern = rule ? rule.pattern : null;
-  } catch {}
-  await setState({ activeTabId: tabId, activeSince: Date.now(), activePattern: pattern });
+// Check if the group's time window is still valid; reset if expired.
+// Returns the current (possibly fresh) group state.
+async function ensureWindowActive(groupId, resetIntervalMinutes) {
+  const gs = await getGroupState(groupId);
+  const now = Date.now();
+
+  if (gs.windowStart === null || now >= gs.windowStart + resetIntervalMinutes * 60 * 1000) {
+    const fresh = { windowStart: now, usedSeconds: 0 };
+    await saveGroupState(groupId, fresh);
+    return fresh;
+  }
+
+  return gs;
 }
 
-// Called every 30 seconds by alarm
+async function startTracking(tabId, url = null) {
+  let groupId = null;
+  try {
+    const resolvedUrl = url ?? (await chrome.tabs.get(tabId)).url;
+    const groups = await getGroups();
+    const group = findMatchingGroup(resolvedUrl, groups);
+    if (group) {
+      await ensureWindowActive(group.id, group.resetIntervalMinutes);
+      groupId = group.id;
+    }
+  } catch {}
+
+  await setState({ activeTabId: tabId, activeSince: Date.now(), activeGroupId: groupId });
+}
+
 async function checkCurrentTab() {
-  const { activeTabId, activeSince, activePattern } = await getState();
-  if (activeTabId === null || activeSince === null || !activePattern) return;
+  const { activeTabId, activeSince, activeGroupId } = await getState();
+  if (activeTabId === null || activeSince === null || !activeGroupId) return;
 
-  const rules = await getRules();
-  const rule = rules.find(r => r.pattern === activePattern);
-  if (!rule) return;
+  const groups = await getGroups();
+  const group = groups.find(g => g.id === activeGroupId);
+  if (!group) return;
 
-  const sessionElapsedSeconds = Math.floor((Date.now() - activeSince) / 1000);
+  const gs = await getGroupState(activeGroupId);
+  const now = Date.now();
 
-  if (rule.sessionLimit && sessionElapsedSeconds >= rule.sessionLimit * 60) {
-    await clearState();
-    await closeOrRedirect(activeTabId, rule);
+  // Window expired while the user was actively browsing → give a fresh window
+  if (gs.windowStart !== null && now >= gs.windowStart + group.resetIntervalMinutes * 60 * 1000) {
+    await stopTracking();
+    await startTracking(activeTabId);
     return;
   }
 
-  if (rule.dailyLimit) {
-    const daily = await getDailyUsage();
-    const prevSeconds = daily.usage[rule.pattern] || 0;
-    if (prevSeconds + sessionElapsedSeconds >= rule.dailyLimit * 60) {
-      await clearState();
-      await closeOrRedirect(activeTabId, rule);
-      return;
-    }
+  const sessionElapsed = Math.floor((now - activeSince) / 1000);
+  const totalUsed = gs.usedSeconds + sessionElapsed;
+
+  if (totalUsed >= group.limitMinutes * 60) {
+    await saveGroupState(activeGroupId, { ...gs, usedSeconds: totalUsed });
+    await clearState();
+    await closeOrRedirect(activeTabId, group);
   }
 }
 
-// Content script asks for its tab's timer status
+// ── Content script message ────────────────────────────────────────────────────
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'getTimerStatus') {
     (async () => {
-      const { activeTabId, activeSince, activePattern } = await getState();
+      const { activeTabId, activeSince, activeGroupId } = await getState();
       const tabId = sender.tab?.id;
-      if (tabId === undefined || tabId !== activeTabId || activeSince === null || !activePattern) {
+      if (tabId === undefined || tabId !== activeTabId || activeSince === null || !activeGroupId) {
         sendResponse({ tracked: false });
         return;
       }
-      const rules = await getRules();
-      const rule = rules.find(r => r.pattern === activePattern);
-      if (!rule) { sendResponse({ tracked: false }); return; }
-      const elapsedSeconds = Math.floor((Date.now() - activeSince) / 1000);
-      sendResponse({ tracked: true, elapsedSeconds, rule });
+      const groups = await getGroups();
+      const group = groups.find(g => g.id === activeGroupId);
+      if (!group) { sendResponse({ tracked: false }); return; }
+
+      const gs = await getGroupState(activeGroupId);
+      const sessionElapsed = Math.floor((Date.now() - activeSince) / 1000);
+      const totalUsed = gs.usedSeconds + sessionElapsed;
+      const remainingSeconds = Math.max(0, group.limitMinutes * 60 - totalUsed);
+
+      sendResponse({
+        tracked: true,
+        remainingSeconds,
+        totalUsedSeconds: totalUsed,
+        limitMinutes: group.limitMinutes,
+        groupName: group.name,
+      });
     })();
     return true;
   }
 });
 
-// User switches tab
+// ── Tab events ────────────────────────────────────────────────────────────────
+
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
   await stopTracking();
   try {
@@ -175,25 +227,23 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
   }
 });
 
-// URL changes on the active tab (navigation)
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
   if (!changeInfo.url) return;
   if (await checkFocusMode(tabId, changeInfo.url)) return;
 
-  const { activeTabId, activePattern } = await getState();
+  const { activeTabId, activeGroupId } = await getState();
   if (tabId !== activeTabId) return;
 
-  const rules = await getRules();
-  const newRule = findMatchingRule(changeInfo.url, rules);
+  const groups = await getGroups();
+  const newGroup = findMatchingGroup(changeInfo.url, groups);
 
-  // Same rule pattern (e.g. scrolling between reels/shorts) → keep timer running
-  if (newRule && newRule.pattern === activePattern) return;
+  // Same group (e.g. scrolling between reels) → keep timer running
+  if (newGroup && newGroup.id === activeGroupId) return;
 
   await stopTracking();
   await startTracking(tabId, changeInfo.url);
 });
 
-// Browser window focus changes
 chrome.windows.onFocusChanged.addListener(async (windowId) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) {
     await stopTracking();
@@ -208,13 +258,11 @@ chrome.windows.onFocusChanged.addListener(async (windowId) => {
   }
 });
 
-// Tab closed
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   const { activeTabId } = await getState();
   if (tabId === activeTabId) await stopTracking();
 });
 
-// Alarm every 30 seconds
 chrome.alarms.create('check', { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === 'check') checkCurrentTab();
