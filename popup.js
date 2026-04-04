@@ -550,7 +550,13 @@ document.getElementById('focus-toggle').addEventListener('change', async (e) => 
     for (const tab of allTabs) {
       if (!tab.url) continue;
       const lower = tab.url.toLowerCase();
-      if (sites.some(s => lower.includes(s.pattern.toLowerCase()))) chrome.tabs.remove(tab.id);
+      const site  = sites.find(s => lower.includes(s.pattern.toLowerCase()));
+      if (!site) continue;
+      if (site.redirectUrl) {
+        chrome.tabs.update(tab.id, { url: site.redirectUrl });
+      } else {
+        chrome.tabs.remove(tab.id);
+      }
     }
   }
 });

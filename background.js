@@ -116,8 +116,9 @@ async function closeOrRedirect(tabId) {
 async function checkFocusMode(tabId, url) {
   if (!await isFocusModeOn()) return false;
   const sites = await getSites();
-  if (!findMatchingSite(url, sites)) return false;
-  try { chrome.tabs.remove(tabId); } catch {}
+  const site = findMatchingSite(url, sites);
+  if (!site) return false;
+  await closeOrRedirect(tabId);
   return true;
 }
 
