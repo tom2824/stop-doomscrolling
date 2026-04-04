@@ -231,10 +231,6 @@ function makeTimerBox(timer, state, siteMap) {
     if (site) sitesZone.appendChild(makeSiteCard(site, timer.id, siteMap));
   });
 
-  const dropHint = document.createElement('div');
-  dropHint.className = 'drop-hint';
-  dropHint.textContent = t('dropHint');
-  sitesZone.appendChild(dropHint);
 
   setupDropZone(sitesZone, timer.id);
   box.appendChild(sitesZone);
