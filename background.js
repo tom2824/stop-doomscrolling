@@ -4,67 +4,93 @@ function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
-const DEFAULT_GROUPS = [
+const DEFAULT_SITES = [
+  { id: 'site-yt-shorts', pattern: 'youtube.com/shorts',  redirectUrl: 'https://www.youtube.com' },
+  { id: 'site-tiktok',    pattern: 'tiktok.com',          redirectUrl: 'https://www.tiktok.com' },
+  { id: 'site-insta',     pattern: 'instagram.com/reels', redirectUrl: 'https://www.instagram.com' },
+  { id: 'site-twitter',   pattern: 'twitter.com',         redirectUrl: null },
+  { id: 'site-x',         pattern: 'x.com',               redirectUrl: null },
+];
+
+const DEFAULT_TIMERS = [
   {
-    id: 'default-shorts',
+    id: 'timer-shorts',
     name: 'Short-form video',
-    patterns: ['youtube.com/shorts', 'tiktok.com', 'instagram.com/reels'],
     limitMinutes: 15,
     resetIntervalMinutes: 60,
-    redirectUrl: null,
+    siteIds: ['site-yt-shorts', 'site-tiktok', 'site-insta'],
   },
   {
-    id: 'default-twitter',
+    id: 'timer-twitter',
     name: 'Twitter / X',
-    patterns: ['twitter.com', 'x.com'],
     limitMinutes: 10,
     resetIntervalMinutes: 60,
-    redirectUrl: null,
+    siteIds: ['site-twitter', 'site-x'],
   },
 ];
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const { groups, rules } = await chrome.storage.local.get({ groups: null, rules: null });
-  if (groups !== null) return; // already on new format
+  const stored = await chrome.storage.local.get({ sites: null, timers: null, groups: null, rules: null });
 
-  if (rules && rules.length > 0) {
-    // Migrate old single-rule format to groups
-    const migrated = rules.map(r => ({
-      id: generateId(),
-      name: r.pattern,
-      patterns: [r.pattern],
-      limitMinutes: r.sessionLimit || 10,
-      resetIntervalMinutes: 60,
-      redirectUrl: r.redirectUrl || null,
-    }));
-    await chrome.storage.local.set({ groups: migrated });
+  if (stored.sites !== null && stored.timers !== null) return; // already new format
+
+  if (stored.groups !== null) {
+    // Migrate from groups format
+    const newSites = [];
+    const newTimers = stored.groups.map(g => {
+      const siteIds = g.patterns.map(p => {
+        const id = generateId();
+        newSites.push({ id, pattern: p, redirectUrl: g.redirectUrl || null });
+        return id;
+      });
+      return { id: g.id, name: g.name, limitMinutes: g.limitMinutes, resetIntervalMinutes: g.resetIntervalMinutes, siteIds };
+    });
+    await chrome.storage.local.set({ sites: newSites, timers: newTimers });
+
+  } else if (stored.rules !== null && stored.rules.length > 0) {
+    // Migrate from original rules format
+    const newSites = stored.rules.map(r => ({ id: generateId(), pattern: r.pattern, redirectUrl: r.redirectUrl || null }));
+    const timer = { id: generateId(), name: 'Doomscrolling', limitMinutes: stored.rules[0].sessionLimit || 10, resetIntervalMinutes: 60, siteIds: newSites.map(s => s.id) };
+    await chrome.storage.local.set({ sites: newSites, timers: [timer] });
+
   } else {
-    await chrome.storage.local.set({ groups: DEFAULT_GROUPS });
+    await chrome.storage.local.set({ sites: DEFAULT_SITES, timers: DEFAULT_TIMERS });
   }
 });
 
 // ── Storage helpers ──────────────────────────────────────────────────────────
 
-async function getGroups() {
-  const { groups } = await chrome.storage.local.get({ groups: [] });
-  return groups;
+async function getSites() {
+  const { sites } = await chrome.storage.local.get({ sites: [] });
+  return sites;
 }
 
-async function getGroupState(groupId) {
-  const { groupStates } = await chrome.storage.local.get({ groupStates: {} });
-  return groupStates[groupId] || { windowStart: null, usedSeconds: 0 };
+async function getTimers() {
+  const { timers } = await chrome.storage.local.get({ timers: [] });
+  return timers;
 }
 
-async function saveGroupState(groupId, state) {
-  const { groupStates } = await chrome.storage.local.get({ groupStates: {} });
-  groupStates[groupId] = state;
-  await chrome.storage.local.set({ groupStates });
+async function getTimerState(timerId) {
+  const { timerStates } = await chrome.storage.local.get({ timerStates: {} });
+  return timerStates[timerId] || { windowStart: null, usedSeconds: 0 };
 }
 
-function findMatchingGroup(url, groups) {
+async function saveTimerState(timerId, state) {
+  const { timerStates } = await chrome.storage.local.get({ timerStates: {} });
+  timerStates[timerId] = state;
+  await chrome.storage.local.set({ timerStates });
+}
+
+function findMatchingSite(url, sites) {
   if (!url) return null;
   const lower = url.toLowerCase();
-  return groups.find(g => g.patterns.some(p => lower.includes(p.toLowerCase()))) || null;
+  return sites.find(s => lower.includes(s.pattern.toLowerCase())) || null;
+}
+
+function findMatchingTimer(url, sites, timers) {
+  const site = findMatchingSite(url, sites);
+  if (!site) return null;
+  return timers.find(t => t.siteIds.includes(site.id)) || null;
 }
 
 async function isFocusModeOn() {
@@ -72,19 +98,25 @@ async function isFocusModeOn() {
   return focusMode;
 }
 
-async function closeOrRedirect(tabId, group) {
-  if (group.redirectUrl) {
-    try { await chrome.tabs.update(tabId, { url: group.redirectUrl }); } catch {}
-  } else {
-    try { chrome.tabs.remove(tabId); } catch {}
-  }
+// Redirect using the site's individual redirectUrl, or close the tab
+async function closeOrRedirect(tabId) {
+  try {
+    const tab   = await chrome.tabs.get(tabId);
+    const sites = await getSites();
+    const site  = findMatchingSite(tab.url, sites);
+    if (site?.redirectUrl) {
+      await chrome.tabs.update(tabId, { url: site.redirectUrl });
+      return;
+    }
+  } catch {}
+  try { chrome.tabs.remove(tabId); } catch {}
 }
 
-// In focus mode: immediately close (no redirect)
+// Focus mode blocks all sites (whether in a timer or not)
 async function checkFocusMode(tabId, url) {
   if (!await isFocusModeOn()) return false;
-  const groups = await getGroups();
-  if (!findMatchingGroup(url, groups)) return false;
+  const sites = await getSites();
+  if (!findMatchingSite(url, sites)) return false;
   try { chrome.tabs.remove(tabId); } catch {}
   return true;
 }
@@ -92,93 +124,80 @@ async function checkFocusMode(tabId, url) {
 // ── Session state ─────────────────────────────────────────────────────────────
 
 async function getState() {
-  return await chrome.storage.session.get({
-    activeTabId:   null,
-    activeSince:   null,
-    activeGroupId: null,
-  });
-}
-
-async function setState(updates) {
-  await chrome.storage.session.set(updates);
+  return await chrome.storage.session.get({ activeTabId: null, activeSince: null, activeTimerId: null });
 }
 
 async function clearState() {
-  await chrome.storage.session.set({ activeTabId: null, activeSince: null, activeGroupId: null });
+  await chrome.storage.session.set({ activeTabId: null, activeSince: null, activeTimerId: null });
 }
 
 // ── Tracking ──────────────────────────────────────────────────────────────────
 
 async function stopTracking() {
-  const { activeTabId, activeSince, activeGroupId } = await getState();
+  const { activeTabId, activeSince, activeTimerId } = await getState();
   if (activeTabId === null || activeSince === null) return;
 
-  if (activeGroupId) {
+  if (activeTimerId) {
     const elapsed = Math.floor((Date.now() - activeSince) / 1000);
     if (elapsed > 0) {
-      const gs = await getGroupState(activeGroupId);
-      await saveGroupState(activeGroupId, { ...gs, usedSeconds: gs.usedSeconds + elapsed });
+      const ts = await getTimerState(activeTimerId);
+      await saveTimerState(activeTimerId, { ...ts, usedSeconds: ts.usedSeconds + elapsed });
     }
   }
 
   await clearState();
 }
 
-// Check if the group's time window is still valid; reset if expired.
-// Returns the current (possibly fresh) group state.
-async function ensureWindowActive(groupId, resetIntervalMinutes) {
-  const gs = await getGroupState(groupId);
+async function ensureWindowActive(timerId, resetIntervalMinutes) {
+  const ts  = await getTimerState(timerId);
   const now = Date.now();
-
-  if (gs.windowStart === null || now >= gs.windowStart + resetIntervalMinutes * 60 * 1000) {
+  if (ts.windowStart === null || now >= ts.windowStart + resetIntervalMinutes * 60 * 1000) {
     const fresh = { windowStart: now, usedSeconds: 0 };
-    await saveGroupState(groupId, fresh);
+    await saveTimerState(timerId, fresh);
     return fresh;
   }
-
-  return gs;
+  return ts;
 }
 
 async function startTracking(tabId, url = null) {
-  let groupId = null;
+  let timerId = null;
   try {
     const resolvedUrl = url ?? (await chrome.tabs.get(tabId)).url;
-    const groups = await getGroups();
-    const group = findMatchingGroup(resolvedUrl, groups);
-    if (group) {
-      await ensureWindowActive(group.id, group.resetIntervalMinutes);
-      groupId = group.id;
+    const [sites, timers] = await Promise.all([getSites(), getTimers()]);
+    const timer = findMatchingTimer(resolvedUrl, sites, timers);
+    if (timer) {
+      await ensureWindowActive(timer.id, timer.resetIntervalMinutes);
+      timerId = timer.id;
     }
   } catch {}
-
-  await setState({ activeTabId: tabId, activeSince: Date.now(), activeGroupId: groupId });
+  await chrome.storage.session.set({ activeTabId: tabId, activeSince: Date.now(), activeTimerId: timerId });
 }
 
 async function checkCurrentTab() {
-  const { activeTabId, activeSince, activeGroupId } = await getState();
-  if (activeTabId === null || activeSince === null || !activeGroupId) return;
+  const { activeTabId, activeSince, activeTimerId } = await getState();
+  if (activeTabId === null || activeSince === null || !activeTimerId) return;
 
-  const groups = await getGroups();
-  const group = groups.find(g => g.id === activeGroupId);
-  if (!group) return;
+  const timers = await getTimers();
+  const timer  = timers.find(t => t.id === activeTimerId);
+  if (!timer) return;
 
-  const gs = await getGroupState(activeGroupId);
+  const ts  = await getTimerState(activeTimerId);
   const now = Date.now();
 
-  // Window expired while the user was actively browsing → give a fresh window
-  if (gs.windowStart !== null && now >= gs.windowStart + group.resetIntervalMinutes * 60 * 1000) {
+  // Window expired while browsing → fresh window
+  if (ts.windowStart !== null && now >= ts.windowStart + timer.resetIntervalMinutes * 60 * 1000) {
     await stopTracking();
     await startTracking(activeTabId);
     return;
   }
 
   const sessionElapsed = Math.floor((now - activeSince) / 1000);
-  const totalUsed = gs.usedSeconds + sessionElapsed;
+  const totalUsed      = ts.usedSeconds + sessionElapsed;
 
-  if (totalUsed >= group.limitMinutes * 60) {
-    await saveGroupState(activeGroupId, { ...gs, usedSeconds: totalUsed });
+  if (totalUsed >= timer.limitMinutes * 60) {
+    await saveTimerState(activeTimerId, { ...ts, usedSeconds: totalUsed });
     await clearState();
-    await closeOrRedirect(activeTabId, group);
+    await closeOrRedirect(activeTabId);
   }
 }
 
@@ -187,28 +206,21 @@ async function checkCurrentTab() {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'getTimerStatus') {
     (async () => {
-      const { activeTabId, activeSince, activeGroupId } = await getState();
+      const { activeTabId, activeSince, activeTimerId } = await getState();
       const tabId = sender.tab?.id;
-      if (tabId === undefined || tabId !== activeTabId || activeSince === null || !activeGroupId) {
-        sendResponse({ tracked: false });
-        return;
+      if (tabId === undefined || tabId !== activeTabId || activeSince === null || !activeTimerId) {
+        sendResponse({ tracked: false }); return;
       }
-      const groups = await getGroups();
-      const group = groups.find(g => g.id === activeGroupId);
-      if (!group) { sendResponse({ tracked: false }); return; }
+      const timers = await getTimers();
+      const timer  = timers.find(t => t.id === activeTimerId);
+      if (!timer) { sendResponse({ tracked: false }); return; }
 
-      const gs = await getGroupState(activeGroupId);
+      const ts             = await getTimerState(activeTimerId);
       const sessionElapsed = Math.floor((Date.now() - activeSince) / 1000);
-      const totalUsed = gs.usedSeconds + sessionElapsed;
-      const remainingSeconds = Math.max(0, group.limitMinutes * 60 - totalUsed);
+      const totalUsed      = ts.usedSeconds + sessionElapsed;
+      const remainingSeconds = Math.max(0, timer.limitMinutes * 60 - totalUsed);
 
-      sendResponse({
-        tracked: true,
-        remainingSeconds,
-        totalUsedSeconds: totalUsed,
-        limitMinutes: group.limitMinutes,
-        groupName: group.name,
-      });
+      sendResponse({ tracked: true, remainingSeconds, totalUsedSeconds: totalUsed, limitMinutes: timer.limitMinutes, timerName: timer.name });
     })();
     return true;
   }
@@ -222,23 +234,20 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
     const tab = await chrome.tabs.get(activeInfo.tabId);
     if (await checkFocusMode(activeInfo.tabId, tab.url)) return;
     await startTracking(activeInfo.tabId, tab.url);
-  } catch {
-    await startTracking(activeInfo.tabId);
-  }
+  } catch { await startTracking(activeInfo.tabId); }
 });
 
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
   if (!changeInfo.url) return;
   if (await checkFocusMode(tabId, changeInfo.url)) return;
 
-  const { activeTabId, activeGroupId } = await getState();
+  const { activeTabId, activeTimerId } = await getState();
   if (tabId !== activeTabId) return;
 
-  const groups = await getGroups();
-  const newGroup = findMatchingGroup(changeInfo.url, groups);
+  const [sites, timers] = await Promise.all([getSites(), getTimers()]);
+  const newTimer = findMatchingTimer(changeInfo.url, sites, timers);
 
-  // Same group (e.g. scrolling between reels) → keep timer running
-  if (newGroup && newGroup.id === activeGroupId) return;
+  if (newTimer && newTimer.id === activeTimerId) return; // same timer, keep running
 
   await stopTracking();
   await startTracking(tabId, changeInfo.url);
@@ -250,10 +259,7 @@ chrome.windows.onFocusChanged.addListener(async (windowId) => {
   } else {
     try {
       const [tab] = await chrome.tabs.query({ active: true, windowId });
-      if (tab) {
-        await stopTracking();
-        await startTracking(tab.id, tab.url);
-      }
+      if (tab) { await stopTracking(); await startTracking(tab.id, tab.url); }
     } catch {}
   }
 });
@@ -264,6 +270,4 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
 });
 
 chrome.alarms.create('check', { periodInMinutes: 0.5 });
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === 'check') checkCurrentTab();
-});
+chrome.alarms.onAlarm.addListener((alarm) => { if (alarm.name === 'check') checkCurrentTab(); });
