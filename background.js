@@ -1,9 +1,11 @@
 // background.js — service worker Stop Doomscrolling
 
 const DEFAULT_RULES = [
-  { pattern: 'youtube.com/shorts', sessionLimit: 10, dailyLimit: null },
-  { pattern: 'tiktok.com',         sessionLimit: 10, dailyLimit: null },
-  { pattern: 'instagram.com/reels', sessionLimit: 10, dailyLimit: null },
+  { pattern: 'youtube.com/shorts',  sessionLimit: 10, dailyLimit: null, redirectUrl: 'https://www.youtube.com' },
+  { pattern: 'tiktok.com',          sessionLimit: 10, dailyLimit: null, redirectUrl: 'https://www.tiktok.com' },
+  { pattern: 'instagram.com/reels', sessionLimit: 10, dailyLimit: null, redirectUrl: 'https://www.instagram.com' },
+  { pattern: 'twitter.com',         sessionLimit: 10, dailyLimit: null, redirectUrl: null },
+  { pattern: 'x.com',               sessionLimit: 10, dailyLimit: null, redirectUrl: null },
 ];
 
 chrome.runtime.onInstalled.addListener(async (details) => {
@@ -38,7 +40,15 @@ async function isFocusModeOn() {
   return focusMode;
 }
 
-// In focus mode: immediately close any tab matching a rule
+async function closeOrRedirect(tabId, rule) {
+  if (rule.redirectUrl) {
+    try { await chrome.tabs.update(tabId, { url: rule.redirectUrl }); } catch {}
+  } else {
+    try { chrome.tabs.remove(tabId); } catch {}
+  }
+}
+
+// In focus mode: immediately close any tab matching a rule (no redirect)
 async function checkFocusMode(tabId, url) {
   if (!await isFocusModeOn()) return false;
   const rules = await getRules();
@@ -50,9 +60,7 @@ async function checkFocusMode(tabId, url) {
 async function getDailyUsage() {
   const today = getToday();
   const { daily } = await chrome.storage.local.get({ daily: { date: '', usage: {} } });
-  if (daily.date !== today) {
-    return { date: today, usage: {} };
-  }
+  if (daily.date !== today) return { date: today, usage: {} };
   return daily;
 }
 
@@ -63,11 +71,14 @@ async function addDailySeconds(pattern, seconds) {
   await chrome.storage.local.set({ daily });
 }
 
-// State persisted in session storage (survives service worker restarts within browser session)
+// State persisted in session storage
+// activePattern is stored so stopTracking can attribute time correctly even after
+// the URL has already changed (e.g. navigating away from reels).
 async function getState() {
   return await chrome.storage.session.get({
-    activeTabId: null,
-    activeSince: null
+    activeTabId:   null,
+    activeSince:   null,
+    activePattern: null,
   });
 }
 
@@ -76,71 +87,81 @@ async function setState(updates) {
 }
 
 async function clearState() {
-  await chrome.storage.session.set({ activeTabId: null, activeSince: null });
+  await chrome.storage.session.set({ activeTabId: null, activeSince: null, activePattern: null });
 }
 
-// Save elapsed time to daily usage and clear active state
+// Save elapsed time using the stored pattern (not the current URL, which may have changed)
 async function stopTracking() {
-  const { activeTabId, activeSince } = await getState();
+  const { activeTabId, activeSince, activePattern } = await getState();
   if (activeTabId === null || activeSince === null) return;
 
-  try {
-    const tab = await chrome.tabs.get(activeTabId);
-    const rules = await getRules();
-    const rule = findMatchingRule(tab.url, rules);
-    if (rule) {
-      const elapsed = Math.floor((Date.now() - activeSince) / 1000);
-      await addDailySeconds(rule.pattern, elapsed);
-    }
-  } catch {}
+  if (activePattern) {
+    const elapsed = Math.floor((Date.now() - activeSince) / 1000);
+    await addDailySeconds(activePattern, elapsed);
+  }
 
   await clearState();
 }
 
-async function startTracking(tabId) {
-  await setState({ activeTabId: tabId, activeSince: Date.now() });
+// url is optional — if provided, avoids an extra chrome.tabs.get call
+async function startTracking(tabId, url = null) {
+  let pattern = null;
+  try {
+    const resolvedUrl = url ?? (await chrome.tabs.get(tabId)).url;
+    const rules = await getRules();
+    const rule = findMatchingRule(resolvedUrl, rules);
+    pattern = rule ? rule.pattern : null;
+  } catch {}
+  await setState({ activeTabId: tabId, activeSince: Date.now(), activePattern: pattern });
 }
 
-// Called every 30 seconds by alarm — checks if current tab has exceeded limits
+// Called every 30 seconds by alarm
 async function checkCurrentTab() {
-  const { activeTabId, activeSince } = await getState();
-  if (activeTabId === null || activeSince === null) return;
-
-  let tab;
-  try {
-    tab = await chrome.tabs.get(activeTabId);
-  } catch {
-    await clearState();
-    return;
-  }
+  const { activeTabId, activeSince, activePattern } = await getState();
+  if (activeTabId === null || activeSince === null || !activePattern) return;
 
   const rules = await getRules();
-  const rule = findMatchingRule(tab.url, rules);
+  const rule = rules.find(r => r.pattern === activePattern);
   if (!rule) return;
 
   const sessionElapsedSeconds = Math.floor((Date.now() - activeSince) / 1000);
 
-  // Check session limit
-  if (rule.sessionLimit) {
-    if (sessionElapsedSeconds >= rule.sessionLimit * 60) {
-      await clearState();
-      chrome.tabs.remove(activeTabId);
-      return;
-    }
+  if (rule.sessionLimit && sessionElapsedSeconds >= rule.sessionLimit * 60) {
+    await clearState();
+    await closeOrRedirect(activeTabId, rule);
+    return;
   }
 
-  // Check daily limit
   if (rule.dailyLimit) {
     const daily = await getDailyUsage();
     const prevSeconds = daily.usage[rule.pattern] || 0;
-    const totalSeconds = prevSeconds + sessionElapsedSeconds;
-    if (totalSeconds >= rule.dailyLimit * 60) {
+    if (prevSeconds + sessionElapsedSeconds >= rule.dailyLimit * 60) {
       await clearState();
-      chrome.tabs.remove(activeTabId);
+      await closeOrRedirect(activeTabId, rule);
       return;
     }
   }
 }
+
+// Content script asks for its tab's timer status
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg.type === 'getTimerStatus') {
+    (async () => {
+      const { activeTabId, activeSince, activePattern } = await getState();
+      const tabId = sender.tab?.id;
+      if (tabId === undefined || tabId !== activeTabId || activeSince === null || !activePattern) {
+        sendResponse({ tracked: false });
+        return;
+      }
+      const rules = await getRules();
+      const rule = rules.find(r => r.pattern === activePattern);
+      if (!rule) { sendResponse({ tracked: false }); return; }
+      const elapsedSeconds = Math.floor((Date.now() - activeSince) / 1000);
+      sendResponse({ tracked: true, elapsedSeconds, rule });
+    })();
+    return true;
+  }
+});
 
 // User switches tab
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
@@ -148,18 +169,28 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
   try {
     const tab = await chrome.tabs.get(activeInfo.tabId);
     if (await checkFocusMode(activeInfo.tabId, tab.url)) return;
-  } catch {}
-  await startTracking(activeInfo.tabId);
+    await startTracking(activeInfo.tabId, tab.url);
+  } catch {
+    await startTracking(activeInfo.tabId);
+  }
 });
 
 // URL changes on the active tab (navigation)
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
   if (!changeInfo.url) return;
   if (await checkFocusMode(tabId, changeInfo.url)) return;
-  const { activeTabId } = await getState();
+
+  const { activeTabId, activePattern } = await getState();
   if (tabId !== activeTabId) return;
+
+  const rules = await getRules();
+  const newRule = findMatchingRule(changeInfo.url, rules);
+
+  // Same rule pattern (e.g. scrolling between reels/shorts) → keep timer running
+  if (newRule && newRule.pattern === activePattern) return;
+
   await stopTracking();
-  await startTracking(tabId);
+  await startTracking(tabId, changeInfo.url);
 });
 
 // Browser window focus changes
@@ -171,7 +202,7 @@ chrome.windows.onFocusChanged.addListener(async (windowId) => {
       const [tab] = await chrome.tabs.query({ active: true, windowId });
       if (tab) {
         await stopTracking();
-        await startTracking(tab.id);
+        await startTracking(tab.id, tab.url);
       }
     } catch {}
   }
@@ -180,10 +211,10 @@ chrome.windows.onFocusChanged.addListener(async (windowId) => {
 // Tab closed
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   const { activeTabId } = await getState();
-  if (tabId === activeTabId) await clearState();
+  if (tabId === activeTabId) await stopTracking();
 });
 
-// Alarm every 30 seconds (works for unpacked/personal extensions)
+// Alarm every 30 seconds
 chrome.alarms.create('check', { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === 'check') checkCurrentTab();

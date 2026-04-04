@@ -4,50 +4,58 @@
 
 const STRINGS = {
   fr: {
-    subtitle:        'Ferme les onglets après la limite définie',
-    focusSub:        'Bloque immédiatement tous les sites',
-    focusSubActive:  'Actif — tous les sites sont bloqués',
-    formTitleAdd:    'Nouvelle règle',
-    formTitleEdit:   'Modifier la règle',
-    save:            'Enregistrer',
-    add:             '+ Ajouter règle',
-    cancel:          '✕ Annuler',
-    useCurrentTab:   'Onglet actuel',
-    patternHint:     "L'onglet se ferme si l'URL contient ce texte",
-    sessionLabel:    'Limite par session',
-    dailyLabel:      'Quota journalier',
-    empty:           'Aucune règle configurée',
-    today:           "Aujourd'hui",
-    session:         'session',
-    day:             'jour',
-    noLimit:         'Aucune limite',
-    alertNoLimit:    'Ajoute au moins une limite (session ou journalière).',
-    alertDuplicate:  'Ce pattern existe déjà.',
-    darkOn:          '☀',
-    darkOff:         '☽',
+    subtitle:          'Ferme les onglets après la limite définie',
+    focusSub:          'Bloque immédiatement tous les sites',
+    focusSubActive:    'Actif — tous les sites sont bloqués',
+    formTitleAdd:      'Nouvelle règle',
+    formTitleEdit:     'Modifier la règle',
+    save:              'Enregistrer',
+    add:               '+ Ajouter règle',
+    cancel:            '✕ Annuler',
+    useCurrentTab:     'Onglet actuel',
+    patternHint:       "L'onglet est redirigé/fermé si l'URL contient ce texte",
+    sessionLabel:      'Limite par session',
+    dailyLabel:        'Quota journalier',
+    redirectLabel:     'Redirection (vide = fermer l\'onglet)',
+    redirectPlaceholder: 'https://...',
+    redirectHint:      'Laisse vide pour fermer l\'onglet',
+    redirectClose:     'ferme l\'onglet',
+    empty:             'Aucune règle configurée',
+    today:             "Aujourd'hui",
+    session:           'session',
+    day:               'jour',
+    noLimit:           'Aucune limite',
+    alertNoLimit:      'Ajoute au moins une limite (session ou journalière).',
+    alertDuplicate:    'Ce pattern existe déjà.',
+    darkOn:            '☀',
+    darkOff:           '☽',
   },
   en: {
-    subtitle:        'Closes tabs after the defined limit',
-    focusSub:        'Immediately blocks all sites',
-    focusSubActive:  'Active — all sites are blocked',
-    formTitleAdd:    'New rule',
-    formTitleEdit:   'Edit rule',
-    save:            'Save',
-    add:             '+ Add rule',
-    cancel:          '✕ Cancel',
-    useCurrentTab:   'Current tab',
-    patternHint:     'The tab closes if the URL contains this text',
-    sessionLabel:    'Session limit',
-    dailyLabel:      'Daily quota',
-    empty:           'No rules configured',
-    today:           'Today',
-    session:         'session',
-    day:             'day',
-    noLimit:         'No limit',
-    alertNoLimit:    'Add at least one limit (session or daily).',
-    alertDuplicate:  'This pattern already exists.',
-    darkOn:          '☀',
-    darkOff:         '☽',
+    subtitle:          'Closes tabs after the defined limit',
+    focusSub:          'Immediately blocks all sites',
+    focusSubActive:    'Active — all sites are blocked',
+    formTitleAdd:      'New rule',
+    formTitleEdit:     'Edit rule',
+    save:              'Save',
+    add:               '+ Add rule',
+    cancel:            '✕ Cancel',
+    useCurrentTab:     'Current tab',
+    patternHint:       'The tab is redirected/closed if the URL contains this text',
+    sessionLabel:      'Session limit',
+    dailyLabel:        'Daily quota',
+    redirectLabel:     'Redirect (empty = close tab)',
+    redirectPlaceholder: 'https://...',
+    redirectHint:      'Leave empty to close the tab',
+    redirectClose:     'closes tab',
+    empty:             'No rules configured',
+    today:             'Today',
+    session:           'session',
+    day:               'day',
+    noLimit:           'No limit',
+    alertNoLimit:      'Add at least one limit (session or daily).',
+    alertDuplicate:    'This pattern already exists.',
+    darkOn:            '☀',
+    darkOff:           '☽',
   },
 };
 
@@ -89,10 +97,13 @@ function applyLang(lang) {
   document.getElementById('dark-btn').textContent      = isDark ? t('darkOn') : t('darkOff');
   document.getElementById('subtitle').textContent      = t('subtitle');
   document.getElementById('pattern-hint').textContent  = t('patternHint');
-  document.getElementById('session-label').textContent = t('sessionLabel');
-  document.getElementById('daily-label').textContent   = t('dailyLabel');
+  document.getElementById('session-label').textContent  = t('sessionLabel');
+  document.getElementById('daily-label').textContent    = t('dailyLabel');
+  document.getElementById('redirect-label').textContent = t('redirectLabel');
+  document.getElementById('redirectUrl').placeholder    = t('redirectPlaceholder');
+  document.getElementById('redirect-hint').textContent  = t('redirectHint');
   document.getElementById('use-current-tab').textContent = t('useCurrentTab');
-  document.getElementById('pattern').placeholder       = 'ex: youtube.com/shorts';
+  document.getElementById('pattern').placeholder        = 'ex: youtube.com/shorts';
 
   // Refresh focus sub text based on current state
   const focusActive = document.getElementById('focus-toggle').checked;
@@ -123,22 +134,24 @@ function setFormMode(mode, rule = null) {
   const cancelBtn = document.getElementById('cancel-edit-btn');
 
   if (mode === 'edit' && rule) {
-    document.getElementById('form-title').textContent     = t('formTitleEdit');
-    document.getElementById('submit-btn').textContent     = t('save');
-    cancelBtn.style.display                               = 'inline-block';
-    document.getElementById('pattern').value             = rule.pattern;
-    document.getElementById('pattern').readOnly          = true;
-    document.getElementById('sessionLimit').value        = rule.sessionLimit ?? '';
-    document.getElementById('dailyLimit').value          = rule.dailyLimit ?? '';
+    document.getElementById('form-title').textContent      = t('formTitleEdit');
+    document.getElementById('submit-btn').textContent      = t('save');
+    cancelBtn.style.display                                = 'inline-block';
+    document.getElementById('pattern').value              = rule.pattern;
+    document.getElementById('pattern').readOnly           = true;
+    document.getElementById('sessionLimit').value         = rule.sessionLimit ?? '';
+    document.getElementById('dailyLimit').value           = rule.dailyLimit ?? '';
+    document.getElementById('redirectUrl').value          = rule.redirectUrl ?? '';
   } else {
     editingIndex = null;
-    document.getElementById('form-title').textContent     = t('formTitleAdd');
-    document.getElementById('submit-btn').textContent     = t('add');
-    cancelBtn.style.display                               = 'none';
-    document.getElementById('pattern').value             = '';
-    document.getElementById('pattern').readOnly          = false;
-    document.getElementById('sessionLimit').value        = '';
-    document.getElementById('dailyLimit').value          = '';
+    document.getElementById('form-title').textContent      = t('formTitleAdd');
+    document.getElementById('submit-btn').textContent      = t('add');
+    cancelBtn.style.display                                = 'none';
+    document.getElementById('pattern').value              = '';
+    document.getElementById('pattern').readOnly           = false;
+    document.getElementById('sessionLimit').value         = '';
+    document.getElementById('dailyLimit').value           = '';
+    document.getElementById('redirectUrl').value          = '';
     render();
   }
 }
@@ -176,11 +189,16 @@ async function render() {
         ` : ''}
       </div>` : '';
 
+    const redirectDisplay = r.redirectUrl
+      ? `↪ ${r.redirectUrl.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]}`
+      : `✕ ${t('redirectClose')}`;
+
     return `
       <div class="rule${isEditing ? ' editing' : ''}">
         <div class="rule-info">
           <div class="rule-pattern" title="${r.pattern}">${r.pattern}</div>
           <div class="rule-limits">${limits.join(' · ') || t('noLimit')}</div>
+          <div class="rule-redirect">${redirectDisplay}</div>
           ${todayRow}
         </div>
         <button class="icon-btn edit-btn"   data-index="${i}" title="Edit">✏️</button>
@@ -235,6 +253,7 @@ document.getElementById('add-form').addEventListener('submit', async (e) => {
   const pattern      = document.getElementById('pattern').value.trim();
   const sessionLimit = parseInt(document.getElementById('sessionLimit').value) || null;
   const dailyLimit   = parseInt(document.getElementById('dailyLimit').value)   || null;
+  const redirectUrl  = document.getElementById('redirectUrl').value.trim() || null;
 
   if (!pattern) return;
   if (!sessionLimit && !dailyLimit) { alert(t('alertNoLimit')); return; }
@@ -242,16 +261,17 @@ document.getElementById('add-form').addEventListener('submit', async (e) => {
   const rules = await getRules();
 
   if (editingIndex !== null) {
-    rules[editingIndex] = { ...rules[editingIndex], sessionLimit, dailyLimit };
+    rules[editingIndex] = { ...rules[editingIndex], sessionLimit, dailyLimit, redirectUrl };
     await saveRules(rules);
     setFormMode('add');
   } else {
     if (rules.some(r => r.pattern === pattern)) { alert(t('alertDuplicate')); return; }
-    rules.push({ pattern, sessionLimit, dailyLimit });
+    rules.push({ pattern, sessionLimit, dailyLimit, redirectUrl });
     await saveRules(rules);
     document.getElementById('pattern').value      = '';
     document.getElementById('sessionLimit').value = '';
     document.getElementById('dailyLimit').value   = '';
+    document.getElementById('redirectUrl').value  = '';
     render();
   }
 });

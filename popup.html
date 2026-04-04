@@ -260,6 +260,23 @@
     .today-bar { height: 4px; background: var(--accent); border-radius: 2px; }
     .today-bar.warn { background: #e67700; }
     .today-bar.over { background: #cc2200; }
+
+    /* ── Redirect field ── */
+    .full-row { display: flex; flex-direction: column; gap: 3px; }
+    .full-row label { font-size: 13px; color: var(--text2); }
+    .full-row input[type="text"] {
+      width: 100%;
+      padding: 6px 9px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 12px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .full-row input[type="text"]:focus { outline: none; border-color: var(--accent); }
+
+    /* ── Rule redirect badge ── */
+    .rule-redirect { color: var(--muted); font-size: 11px; margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -311,6 +328,11 @@
       <label id="daily-label"></label>
       <input type="number" id="dailyLimit" min="1" max="999" placeholder="—">
       <span class="unit">min</span>
+    </div>
+    <div class="full-row">
+      <label id="redirect-label"></label>
+      <input type="text" id="redirectUrl" autocomplete="off" spellcheck="false">
+      <div class="hint" id="redirect-hint"></div>
     </div>
     <button type="submit" id="submit-btn"></button>
   </form>
