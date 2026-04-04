@@ -79,11 +79,24 @@ function t(key) { return STRINGS[currentLang][key]; }
 
 // ── Storage ──────────────────────────────────────────────────────────────────
 
-async function getSites()      { const { sites }      = await chrome.storage.local.get({ sites: [] });      return sites; }
-async function getTimers()     { const { timers }     = await chrome.storage.local.get({ timers: [] });     return timers; }
-async function getTimerStates(){ const { timerStates } = await chrome.storage.local.get({ timerStates: {} }); return timerStates; }
+async function getSites()      { const { sites }  = await chrome.storage.local.get({ sites: [] });  return sites; }
+async function getTimers()     { const { timers } = await chrome.storage.local.get({ timers: [] }); return timers; }
 async function saveSites(s)    { await chrome.storage.local.set({ sites: s }); }
 async function saveTimers(t)   { await chrome.storage.local.set({ timers: t }); }
+
+// Returns timerStates with the active session's live elapsed time added in
+async function getLiveTimerStates() {
+  const [{ timerStates }, session] = await Promise.all([
+    chrome.storage.local.get({ timerStates: {} }),
+    chrome.storage.session.get({ activeTimerId: null, activeSince: null }),
+  ]);
+  if (session.activeTimerId && session.activeSince) {
+    const elapsed  = Math.floor((Date.now() - session.activeSince) / 1000);
+    const current  = timerStates[session.activeTimerId] || { windowStart: null, usedSeconds: 0 };
+    timerStates[session.activeTimerId] = { ...current, usedSeconds: current.usedSeconds + elapsed };
+  }
+  return timerStates;
+}
 
 // ── Utils ─────────────────────────────────────────────────────────────────────
 
@@ -145,7 +158,7 @@ async function render() {
   const savedPattern  = formWasOpen ? (document.querySelector('.site-form-inline #sf-pattern')?.value  ?? '') : null;
   const savedRedirect = formWasOpen ? (document.querySelector('.site-form-inline #sf-redirect')?.value ?? '') : null;
 
-  const [sites, timers, timerStates] = await Promise.all([getSites(), getTimers(), getTimerStates()]);
+  const [sites, timers, timerStates] = await Promise.all([getSites(), getTimers(), getLiveTimerStates()]);
   const siteMap = Object.fromEntries(sites.map(s => [s.id, s]));
   const list    = document.getElementById('timers-list');
   list.innerHTML = '';
@@ -583,4 +596,7 @@ document.getElementById('lang-btn').addEventListener('click', async () => {
   applyTheme(darkMode);
   applyLang(lang);       // calls render()
   applyFocusUI(focusMode);
+
+  // Refresh progress bars and countdowns every second
+  setInterval(render, 1000);
 })();

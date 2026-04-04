@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Stop Doomscrolling",
-  "version": "1.5",
+  "version": "1.6",
   "description": "Automatically closes or redirects doomscrolling tabs after a time limit",
   "permissions": ["tabs", "storage", "alarms", "windows"],
   "host_permissions": ["<all_urls>"],

@@ -205,6 +205,23 @@ async function checkCurrentTab() {
 // ── Content script message ────────────────────────────────────────────────────
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg.type === 'timerExpired') {
+    (async () => {
+      const { activeTabId, activeSince, activeTimerId } = await getState();
+      const tabId = sender.tab?.id;
+      if (!tabId || tabId !== activeTabId || !activeTimerId || !activeSince) return;
+      const timers = await getTimers();
+      const timer  = timers.find(t => t.id === activeTimerId);
+      if (!timer) return;
+      const ts = await getTimerState(activeTimerId);
+      const sessionElapsed = Math.floor((Date.now() - activeSince) / 1000);
+      await saveTimerState(activeTimerId, { ...ts, usedSeconds: ts.usedSeconds + sessionElapsed });
+      await clearState();
+      await closeOrRedirect(tabId);
+    })();
+    return;
+  }
+
   if (msg.type === 'getTimerStatus') {
     (async () => {
       const { activeTabId, activeSince, activeTimerId } = await getState();

@@ -2,6 +2,7 @@
 
 let overlay = null;
 let pollInterval = null;
+let expiredNotified = false; // send timerExpired only once
 
 function createOverlay() {
   if (overlay || !document.body) return;
@@ -53,8 +54,19 @@ async function poll() {
     return;
   }
 
-  if (!res || !res.tracked) { removeOverlay(); return; }
+  if (!res || !res.tracked) { removeOverlay(); expiredNotified = false; return; }
 
+  // Timer hit 0 — notify background immediately instead of waiting for the alarm
+  if (res.remainingSeconds <= 0) {
+    if (!expiredNotified) {
+      expiredNotified = true;
+      try { chrome.runtime.sendMessage({ type: 'timerExpired' }); } catch {}
+    }
+    removeOverlay();
+    return;
+  }
+
+  expiredNotified = false;
   createOverlay();
   if (!overlay) return;
 
