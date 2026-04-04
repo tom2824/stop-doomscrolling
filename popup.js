@@ -138,9 +138,11 @@ function refreshTimerFormTitle() {
 // ── Render ────────────────────────────────────────────────────────────────────
 
 async function render() {
-  // Preserve the site form input values so they survive a re-render (e.g. from DnD)
-  const savedPattern  = document.querySelector('.site-form-inline #sf-pattern')?.value  ?? '';
-  const savedRedirect = document.querySelector('.site-form-inline #sf-redirect')?.value ?? '';
+  // Preserve site form values only if the form was already open before this render
+  // (avoids overwriting pre-populated values when first opening an edit form)
+  const formWasOpen   = document.querySelector('.site-form-inline') !== null;
+  const savedPattern  = formWasOpen ? (document.querySelector('.site-form-inline #sf-pattern')?.value  ?? '') : null;
+  const savedRedirect = formWasOpen ? (document.querySelector('.site-form-inline #sf-redirect')?.value ?? '') : null;
 
   const [sites, timers, timerStates] = await Promise.all([getSites(), getTimers(), getTimerStates()]);
   const siteMap = Object.fromEntries(sites.map(s => [s.id, s]));
@@ -159,8 +161,8 @@ async function render() {
     list.appendChild(makeTimerBox(timer, timerStates[timer.id] || null, siteMap));
   });
 
-  // Restore site form values after render
-  if (activeSiteFormTimerId) {
+  // Restore values only when the form was already open (e.g. DnD happened while typing)
+  if (activeSiteFormTimerId && formWasOpen) {
     const patternEl  = document.querySelector('.site-form-inline #sf-pattern');
     const redirectEl = document.querySelector('.site-form-inline #sf-redirect');
     if (patternEl)  patternEl.value  = savedPattern;
